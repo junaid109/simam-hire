@@ -1,0 +1,50 @@
+@* Built by Junaid Malik · Simam Digital
+   The quote document, shared by the portal and the back office. *@
+@model Simam.Hire.Web.Features.Quotes.QuoteDetailsViewModel
+@{
+    var q = Model.Quote;
+    var days = Simam.Hire.Domain.Pricing.HireCharge.ChargeableDays(q.HireStart, q.HireEnd);
+}
+<div class="paper">
+    <div class="d-flex justify-content-between flex-wrap gap-3 mb-4">
+        <div>
+            <div class="small-label">Quote for</div>
+            <h2 class="h3 mb-1">@q.Customer!.Name</h2>
+            <div class="muted">@q.Customer.AccountNumber, attention @q.Customer.ContactName</div>
+            @if (q.SiteAddress is not null) { <div class="muted">Site: @q.SiteAddress</div> }
+        </div>
+        <dl class="dl-grid">
+            <dt>Quote</dt><dd><span class="plate">@q.Number</span></dd>
+            <dt>Depot</dt><dd>@q.Depot!.Name</dd>
+            <dt>Hire</dt><dd>@Ui.Date(q.HireStart) to @Ui.Date(q.HireEnd) (@Words.Plural(days, "day", "days"))</dd>
+            <dt>Valid until</dt><dd>@Ui.Date(q.ValidUntil)</dd>
+            @if (q.CustomerReference is not null) { <dt>Your reference</dt><dd>@q.CustomerReference</dd> }
+        </dl>
+    </div>
+    <table class="table">
+        <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Day rate</th><th class="num">Week rate</th><th class="num">Hire charge</th></tr></thead>
+        <tbody>
+            @foreach (var l in q.Lines)
+            {
+                var discounted = l.WeekRate < l.Model!.WeekRate;
+                <tr>
+                    <td><span class="plate plate-muted me-2">@l.Model.Code</span>@Words.Sentence(l.Model.Name)</td>
+                    <td class="num">@l.Quantity</td>
+                    <td class="num">@Ui.Money(l.DayRate)</td>
+                    <td class="num">@Ui.Money(l.WeekRate)@if (discounted) { <div class="small muted">list @Ui.Money(l.Model.WeekRate)</div> }</td>
+                    <td class="num">@Ui.Money(l.LineTotal)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="totals">
+        <div><span>Net</span><span>@Ui.Money(q.NetTotal)</span></div>
+        <div><span>VAT at @Model.VatRatePercent.ToString("0.##", Ui.Gb)%</span><span>@Ui.Money(Model.Vat)</span></div>
+        <div class="grand"><span>Total</span><span>@Ui.Money(q.NetTotal + Model.Vat)</span></div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(q.Notes))
+    {
+        <div class="mt-3"><div class="small-label">Notes</div><p class="mb-0">@q.Notes</p></div>
+    }
+    <p class="form-text mt-4 mb-0">Hire is charged from the day the item goes out to its off-hire date, both days included. Delivery, collection, fuel and consumables are charged separately if used.</p>
+</div>

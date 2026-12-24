@@ -1,0 +1,129 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Catalogue.ModelDetailsViewModel
+@{
+    var m = Model.Model;
+    ViewData["Title"] = Words.Sentence(m.Name);
+}
+<div class="container">
+    <div class="page-head">
+        <div class="crumbs">
+            <a asp-controller="Home" asp-action="Index">Home</a> /
+            <a asp-action="Index">Equipment</a> /
+            <a asp-action="Index" asp-route-category="@m.Category!.Slug">@m.Category!.Name</a>
+        </div>
+        <h1>@Words.Sentence(m.Name)</h1>
+    </div>
+    <div class="product mb-5">
+        <div class="stack">
+            <div class="panel">
+                <div class="model-art product-art">
+                    <span class="plate plate-lg">@m.Code</span>
+                    <partial name="_CategoryIcon" model="Model.Icon" />
+                </div>
+                <div class="panel-body">
+                    <p class="mb-3">@m.Description</p>
+                    <div class="price-box">
+                        <div><strong>@Ui.Money(m.DayRate)</strong><span>per day</span></div>
+                        <div><strong>@Ui.Money(m.WeekRate)</strong><span>per week</span></div>
+                        @if (m.Deposit > 0)
+                        {
+                            <div><strong>@Ui.Money0(m.Deposit)</strong><span>deposit for cash customers</span></div>
+                        }
+                    </div>
+                    <p class="form-text mb-0">Prices exclude VAT. Odd days are charged at the day rate up to the week rate, so you never pay more than a week for a short stretch.</p>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-head"><h2>Specification</h2></div>
+                <div class="panel-body">
+                    <table class="spec-table">
+                        @foreach (var (label, value) in Model.Specifications)
+                        {
+                            <tr><th scope="row">@label</th><td>@value</td></tr>
+                        }
+                        @if (m.TicketRequired is not null)
+                        {
+                            <tr><th scope="row">Operator</th><td>Must hold @m.TicketRequired</td></tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="stack">
+            <form class="ticket" method="get" asp-action="Details" asp-route-code="@m.Code" aria-labelledby="avail-title" novalidate>
+                <div class="ticket-head">
+                    <h2 id="avail-title">Check availability</h2>
+                    <span class="plate">@m.Code</span>
+                </div>
+                <div asp-validation-summary="All" class="validation-summary-errors"></div>
+                <input type="hidden" name="check" value="true" />
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label" for="From">From</label>
+                        <input class="form-control" type="date" id="From" name="From" value="@Ui.Iso(Model.Form.From)" min="@Ui.Iso(DateOnly.FromDateTime(DateTime.Today))" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="To">To</label>
+                        <input class="form-control" type="date" id="To" name="To" value="@Ui.Iso(Model.Form.To)" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="DepotId">Depot</label>
+                    <select class="form-select" id="DepotId" name="DepotId">
+                        <option value="">Any depot</option>
+                        @foreach (var d in Model.Depots)
+                        {
+                            <option value="@d.Id" selected="@(Model.Form.DepotId == d.Id)">@d.Name</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-hire w-100" type="submit">Check these dates</button>
+
+                @if (Model.Availability is { } rows)
+                {
+                    <div class="mt-3" aria-live="polite">
+                        @if (rows.Count == 0)
+                        {
+                            <p class="muted mb-0">None of our depots stock this. Ask for a quote and we will cross-hire it.</p>
+                        }
+                        @foreach (var r in rows)
+                        {
+                            <div class="avail-row">
+                                <span>@r.DepotName</span>
+                                @if (r.Available == 0)
+                                {
+                                    @Ui.State("none free on these dates", alarm: true)
+                                }
+                                else
+                                {
+                                    @Ui.State(r.Available == r.Fleet - r.OutOfService ? $"{r.Available} free" : $"{r.Available} of {r.Fleet} free")
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="estimate">
+                    <div class="small-label">Estimated hire for @Words.Plural(Model.ChargeableDays, "day", "days")</div>
+                    <strong>@Ui.Money(Model.EstimatedCharge)</strong> <span class="muted">+ VAT, one unit</span>
+                </div>
+                <a class="btn btn-primary w-100 mt-3" asp-controller="QuoteRequests" asp-action="New" asp-route-model="@m.Id"
+                   asp-route-from="@Ui.Iso(Model.Form.From)" asp-route-to="@Ui.Iso(Model.Form.To)" asp-route-depot="@Model.Form.DepotId">Request a quote for these dates</a>
+            </form>
+            @if (Model.Related.Count > 0)
+            {
+                <div>
+                    <h2 class="h3 mt-2">Also in @m.Category!.Name.ToLowerInvariant()</h2>
+                    <div class="stack">
+                        @foreach (var r in Model.Related)
+                        {
+                            <a class="category" asp-action="Details" asp-route-code="@r.Code">
+                                <span class="tile-ico"><partial name="_CategoryIcon" model="r.Icon" /></span>
+                                <span><h3>@Words.Sentence(r.Name)</h3><p>@Ui.Money(r.DayRate) a day, @Ui.Money(r.WeekRate) a week</p></span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

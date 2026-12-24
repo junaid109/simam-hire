@@ -1,0 +1,51 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Billing.InvoiceDetailsViewModel
+@{
+    var i = Model.Invoice;
+    ViewData["Title"] = $"Invoice {i.Number}";
+    var canCredit = i.Status is InvoiceStatus.Issued or InvoiceStatus.PartCredited && Model.LeftToCredit > 0;
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Invoicing</a> / <a asp-controller="Customers" asp-action="Details" asp-route-id="@i.CustomerId">@i.Customer!.Name</a></div>
+        <h1>Invoice @i.Number</h1>
+        <p>@Ui.State(Words.Of(i.Status)) On contract <a asp-controller="Contracts" asp-action="Details" asp-route-id="@i.ContractId">@Model.ContractNumber</a></p>
+    </div>
+    <div class="actions">
+        @if (i.Status is InvoiceStatus.Issued or InvoiceStatus.PartCredited)
+        {
+            <form method="post" asp-action="MarkPaid" asp-route-id="@i.Id"><button class="btn btn-outline-secondary" type="submit" data-confirm="Mark this invoice as paid in full?">Mark as paid</button></form>
+        }
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-xl-8"><partial name="_InvoicePaper" model="Model" /></div>
+    <div class="col-xl-4">
+        <section class="panel">
+            <div class="panel-head"><h2>Credit note</h2><span class="small-label">hire.usp_IssueCreditNote</span></div>
+            <div class="panel-body">
+                @if (!canCredit)
+                {
+                    <p class="muted mb-0">@(i.Status == InvoiceStatus.Paid ? "This invoice is paid. Raise a refund through accounts instead." : "Nothing left to credit on this invoice.")</p>
+                }
+                else
+                {
+                    <form method="post" asp-action="Credit" novalidate>
+                        <div asp-validation-summary="All" class="validation-summary-errors"></div>
+                        <input type="hidden" name="CreditForm.InvoiceId" value="@i.Id" />
+                        <div class="mb-3">
+                            <label class="form-label" for="CreditForm_Net">Amount to credit (£, ex VAT)</label>
+                            <input class="form-control" type="number" step="0.01" min="0.01" max="@Ui.Invariant(Model.LeftToCredit)" id="CreditForm_Net" name="CreditForm.Net" value="@(Model.CreditForm.Net is { } n ? Ui.Invariant(n) : "")" />
+                            <div class="form-text">Up to @Ui.Money(Model.LeftToCredit) net is left. VAT is credited in proportion.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="CreditForm_Reason">Reason</label>
+                            <textarea class="form-control" id="CreditForm_Reason" name="CreditForm.Reason" rows="3" placeholder="For example: machine broke down on site, two days not chargeable">@Model.CreditForm.Reason</textarea>
+                        </div>
+                        <button class="btn btn-primary" type="submit" data-confirm="Issue this credit note? It can't be withdrawn.">Issue credit note</button>
+                    </form>
+                }
+            </div>
+        </section>
+    </div>
+</div>

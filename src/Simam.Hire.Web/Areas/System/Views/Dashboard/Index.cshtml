@@ -1,0 +1,114 @@
+@* Built by Junaid Malik · Simam Digital *@
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@model Simam.Hire.Web.Features.SystemAdmin.SystemDashboardViewModel
+@{
+    ViewData["Title"] = "System overview";
+    var h = Model.Health;
+    var unhealthy = h.Entries.Count(e => e.Value.Status != HealthStatus.Healthy);
+    var failingJobs = Model.Jobs.Count(j => j.Last is { Succeeded: false });
+    var now = DateTimeOffset.Now;
+}
+<div class="app-head">
+    <div><h1>System overview</h1><p>Health, overnight jobs, stored-procedure performance and recent changes. Checked @Ui.When(now).</p></div>
+</div>
+<div class="kpis">
+    <a class="kpi @(unhealthy > 0 ? "is-alarm" : "")" asp-controller="Health" asp-action="Index">
+        <div class="kpi-value">@(unhealthy == 0 ? "Healthy" : $"{unhealthy} failing")</div>
+        <div class="kpi-label">Health checks</div>
+        <div class="kpi-words">@h.Entries.Count checks in @h.TotalDuration.TotalMilliseconds.ToString("N0", Ui.Gb) ms</div>
+    </a>
+    <a class="kpi @(failingJobs > 0 ? "is-alarm" : "")" asp-controller="Jobs" asp-action="Index">
+        <div class="kpi-value">@(failingJobs == 0 ? "All ran" : $"{failingJobs} failed")</div>
+        <div class="kpi-label">Background jobs</div>
+        <div class="kpi-words">@Words.Plural(Model.Jobs.Count, "job", "jobs") on the daily schedule</div>
+    </a>
+    <a class="kpi" asp-controller="Users" asp-action="Index">
+        <div class="kpi-value">@Model.ActiveUsers</div>
+        <div class="kpi-label">Active users</div>
+        <div class="kpi-words">@Model.StaffUsers staff, @Model.PortalUsers on the portal, @Model.SignInsToday signed in today</div>
+    </a>
+    <div class="kpi">
+        <div class="kpi-value">@Model.DatabaseSize</div>
+        <div class="kpi-label">Database size</div>
+        <div class="kpi-words">@Model.AuditEntries.ToString("N0", Ui.Gb) audit entries</div>
+    </div>
+</div>
+<div class="grid-2 mb-3">
+    <section class="panel">
+        <div class="panel-head"><h2>Health checks</h2><a class="small" asp-controller="Health" asp-action="Index">Details</a></div>
+        <div class="panel-flush">
+            <table class="table">
+                <tbody>
+                    @foreach (var (name, entry) in h.Entries)
+                    {
+                        var bad = entry.Status != HealthStatus.Healthy;
+                        <tr class="@(bad ? "is-alarm" : "")">
+                            <td class="fw-semibold">@name</td>
+                            <td>@entry.Description</td>
+                            <td class="num">@entry.Duration.TotalMilliseconds.ToString("N0", Ui.Gb) ms</td>
+                            <td>@Ui.State(entry.Status.ToString().ToLowerInvariant(), bad)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Background jobs</h2><a class="small" asp-controller="Jobs" asp-action="Index">Run or view history</a></div>
+        <div class="panel-flush">
+            <table class="table">
+                <tbody>
+                    @foreach (var j in Model.Jobs)
+                    {
+                        var bad = j.Last is { Succeeded: false };
+                        <tr class="@(bad ? "is-alarm" : "")">
+                            <td class="fw-semibold">@j.Name<div class="small muted">Daily at @j.RunsAt.ToString("HH:mm", Ui.Gb)</div></td>
+                            <td>@(j.Last is null ? "Not run yet" : $"{Ui.Ago(j.Last.StartedAt, now)}: {j.Last.Message}")</td>
+                            <td>@(j.Last is null ? Ui.State("waiting") : Ui.State(bad ? "failed" : "ran", bad))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-head"><h2>Slowest procedures, last 24 hours</h2><a class="small" asp-controller="Timings" asp-action="Index">All timings</a></div>
+        <div class="panel-flush table-responsive">
+            @if (Model.Timings.Count == 0)
+            {
+                <div class="empty">No procedure calls in the last 24 hours.</div>
+            }
+            else
+            {
+                <table class="table">
+                    <thead><tr><th>Procedure</th><th class="num">Calls</th><th class="num">Average</th><th class="num">95th</th><th class="num">Failed</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.Timings)
+                        {
+                            <tr class="@(t.Failures > 0 ? "is-alarm" : "")">
+                                <td><code>@t.Procedure</code></td>
+                                <td class="num">@t.Calls</td>
+                                <td class="num">@t.AverageMs ms</td>
+                                <td class="num">@t.P95Ms ms</td>
+                                <td class="num">@(t.Failures == 0 ? "–" : t.Failures)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Recent changes</h2><a class="small" asp-controller="Audit" asp-action="Index">Audit log</a></div>
+        <div class="panel-body">
+            <ol class="timeline">
+                @foreach (var a in Model.RecentAudit)
+                {
+                    <li><div>@a.Summary</div><div class="when">@Ui.When(a.At) by @a.Actor</div></li>
+                }
+            </ol>
+        </div>
+    </section>
+</div>

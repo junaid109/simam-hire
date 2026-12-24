@@ -1,0 +1,48 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Catalogue.CatalogueIndexViewModel
+@{
+    ViewData["Title"] = Model.Category?.Name ?? "Equipment";
+}
+<div class="container">
+    <div class="page-head">
+        <div class="crumbs"><a asp-controller="Home" asp-action="Index">Home</a> / Equipment</div>
+        <h1>@(Model.Category?.Name ?? "Equipment for hire")</h1>
+        <p>@(Model.Category?.Summary ?? "Every line we hire, with day and week rates. Pick an item to check availability on your dates.")</p>
+    </div>
+    <form method="get" class="toolbar" role="search">
+        <input type="hidden" name="category" value="@Model.Category?.Slug" />
+        <div>
+            <label class="form-label" for="q">Search</label>
+            <input class="form-control" id="q" name="q" value="@Model.Query" placeholder="Name or code" />
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="btn btn-link" asp-action="Index" asp-route-category="@Model.Category?.Slug">Clear search</a>
+        }
+    </form>
+    <nav class="filter-rail" aria-label="Categories">
+        <a class="chip @(Model.Category is null ? "active" : "")" asp-action="Index" asp-route-q="@Model.Query">All</a>
+        @foreach (var c in Model.Categories)
+        {
+            <a class="chip @(Model.Category?.Id == c.Id ? "active" : "")" asp-action="Index" asp-route-category="@c.Slug" asp-route-q="@Model.Query">@c.Name</a>
+        }
+    </nav>
+    @if (Model.Models.Count == 0)
+    {
+        <div class="panel empty">
+            <p class="mb-2">Nothing matches “@Model.Query”.</p>
+            <p class="mb-0">Try a shorter word, or <a asp-controller="QuoteRequests" asp-action="New">ask the counter</a>: we cross-hire what we do not stock.</p>
+        </div>
+    }
+    else
+    {
+        <p class="small-label">@Words.Plural(Model.Models.Count, "item", "items")</p>
+        <div class="model-grid mb-5">
+            @foreach (var m in Model.Models)
+            {
+                <partial name="_ModelCard" model="m" />
+            }
+        </div>
+    }
+</div>

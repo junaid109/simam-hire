@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Built by Junaid Malik · Simam Digital -->
+  <PropertyGroup>
+    <RootNamespace>Simam.Hire.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Built by Junaid Malik · Simam Digital -->
+  <!-- Kestrelmoor Hire Counter: the WinForms desktop app that the web back office replaces (see docs/migration). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Simam.Hire.Legacy</RootNamespace>
+    <AssemblyTitle>Kestrelmoor Hire Counter (legacy)</AssemblyTitle>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Simam Display and Simam Sans as TTF (converted from the web woff2 files), with the SIL OFL beside them. -->
+    <None Include="Fonts\*.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

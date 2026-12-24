@@ -1,0 +1,12 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model (IReadOnlyList<Simam.Hire.Web.Features.Catalogue.DepotOption> Depots, int? Selected)
+<div class="depot-switch">
+    <label class="visually-hidden" for="office-depot">Depot</label>
+    <select class="form-select form-select-sm" id="office-depot">
+        <option value="all" selected="@(Model.Selected is null)">All depots</option>
+        @foreach (var d in Model.Depots)
+        {
+            <option value="@d.Id" selected="@(Model.Selected == d.Id)">@d.Name</option>
+        }
+    </select>
+</div>

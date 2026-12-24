@@ -1,0 +1,35 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model IReadOnlyList<SystemSetting>
+@{
+    ViewData["Title"] = "Settings";
+}
+<div class="app-head">
+    <div><h1>Settings</h1><p>Business settings read by the stored procedures and the web app. Every change is audited. VAT changes apply to invoices from the next run.</p></div>
+</div>
+<div class="panel panel-flush">
+    @foreach (var s in Model)
+    {
+        <form method="post" asp-action="Update" class="setting-row">
+            <input type="hidden" name="key" value="@s.Key" />
+            <div>
+                <label class="fw-semibold" for="set-@s.Key"><code>@s.Key</code></label>
+                <div class="small muted">@s.Description</div>
+                <div class="small muted">Last changed @Ui.When(s.UpdatedAt) by @s.UpdatedBy</div>
+            </div>
+            <div class="d-flex gap-2 align-items-start">
+                @if (s.Key == SettingKeys.PortalRequestsEnabled)
+                {
+                    <select class="form-select" id="set-@s.Key" name="value">
+                        <option value="true" selected="@(s.Value == "true")">On</option>
+                        <option value="false" selected="@(s.Value == "false")">Off</option>
+                    </select>
+                }
+                else
+                {
+                    <input class="form-control" id="set-@s.Key" name="value" value="@s.Value" />
+                }
+                <button class="btn btn-outline-secondary" type="submit">Save</button>
+            </div>
+        </form>
+    }
+</div>

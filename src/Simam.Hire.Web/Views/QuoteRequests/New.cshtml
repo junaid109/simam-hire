@@ -1,0 +1,65 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Quotes.QuoteFormPage<Simam.Hire.Web.Features.Quotes.QuoteRequestForm>
+@{
+    ViewData["Title"] = "Request a quote";
+    var f = Model.Form;
+}
+<div class="container mb-5">
+    <div class="page-head">
+        <div class="crumbs"><a asp-controller="Home" asp-action="Index">Home</a> / Request a quote</div>
+        <h1>Request a quote</h1>
+        <p>Tell us what you need and when. The counter checks availability, applies your account rates and sends the quote back to you here.</p>
+    </div>
+    <form method="post" asp-action="New" novalidate>
+        <div asp-validation-summary="All" class="validation-summary-errors"></div>
+        <div class="grid-2 mb-3">
+            <div class="panel">
+                <div class="panel-head"><h2>Dates and depot</h2></div>
+                <div class="panel-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="HireStart">Hire start</label>
+                            <input class="form-control" type="date" id="HireStart" name="HireStart" value="@Ui.Iso(f.HireStart)" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="HireEnd">Expected return</label>
+                            <input class="form-control" type="date" id="HireEnd" name="HireEnd" value="@Ui.Iso(f.HireEnd)" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="DepotId">Depot</label>
+                            <select class="form-select" id="DepotId" name="DepotId">
+                                <option value="">Choose your nearest depot…</option>
+                                @foreach (var d in Model.Depots)
+                                {
+                                    <option value="@d.Id" selected="@(f.DepotId == d.Id)">@d.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-head"><h2>Site</h2></div>
+                <div class="panel-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="SiteAddress">Site address</label>
+                        <input class="form-control" id="SiteAddress" name="SiteAddress" value="@f.SiteAddress" placeholder="Where the kit is going" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="CustomerReference">Your reference (optional)</label>
+                        <input class="form-control" id="CustomerReference" name="CustomerReference" value="@f.CustomerReference" placeholder="Job number or PO" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="Notes">Anything we should know?</label>
+                        <textarea class="form-control" id="Notes" name="Notes" rows="2" placeholder="Access width, delivery times, attachments">@f.Notes</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <partial name="_QuoteLines" model="(f.Lines, Model.Models, false, string.Empty)" />
+        <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-hire" type="submit">Send quote request</button>
+            <a class="btn btn-outline-secondary" asp-controller="Catalogue" asp-action="Index">Back to equipment</a>
+        </div>
+    </form>
+</div>

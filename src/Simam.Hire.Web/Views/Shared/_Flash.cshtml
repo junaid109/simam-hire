@@ -1,0 +1,9 @@
+@* Built by Junaid Malik · Simam Digital *@
+@if (TempData[Flash.SuccessKey] is string ok)
+{
+    <div class="flash flash-ok" role="status"><svg class="ico"><use href="#sh-i-check" /></svg><span>@ok</span></div>
+}
+@if (TempData[Flash.ErrorKey] is string error)
+{
+    <div class="flash flash-error" role="alert"><svg class="ico"><use href="#sh-i-alert" /></svg><span>@error</span></div>
+}

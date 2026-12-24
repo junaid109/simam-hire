@@ -1,0 +1,27 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Data.Procedures.BackOfficeKpis
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    string Active(string name, string? act = null) =>
+        string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) && (act is null || string.Equals(action, act, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+}
+<nav class="side-section">
+    <h2>Counter</h2>
+    <a class="side-link @Active("Dashboard")" asp-area="Office" asp-controller="Dashboard" asp-action="Index"><svg class="ico"><use href="#sh-i-dashboard" /></svg>Today</a>
+    <a class="side-link @Active("Quotes")" asp-area="Office" asp-controller="Quotes" asp-action="Index"><svg class="ico"><use href="#sh-i-quote" /></svg>Quotes
+        @if (Model.QuotesToPrice > 0) { <span class="count" title="Requests to price">@Model.QuotesToPrice</span> }</a>
+    <a class="side-link @Active("Contracts")" asp-area="Office" asp-controller="Contracts" asp-action="Index"><svg class="ico"><use href="#sh-i-contract" /></svg>Contracts
+        @if (Model.OverdueReturns > 0) { <span class="count alarm" title="Overdue returns">@Model.OverdueReturns</span> }</a>
+    <a class="side-link @Active("Customers")" asp-area="Office" asp-controller="Customers" asp-action="Index"><svg class="ico"><use href="#sh-i-customers" /></svg>Customers</a>
+    <h2>Fleet</h2>
+    <a class="side-link @Active("Availability")" asp-area="Office" asp-controller="Availability" asp-action="Index"><svg class="ico"><use href="#sh-i-calendar" /></svg>Availability</a>
+    <a class="side-link @Active("Stock", "Index")" asp-area="Office" asp-controller="Stock" asp-action="Index"><svg class="ico"><use href="#sh-i-stock" /></svg>Stock by depot</a>
+    <a class="side-link @Active("Stock", "Assets")@Active("Stock", "Asset")" asp-area="Office" asp-controller="Stock" asp-action="Assets"><svg class="ico"><use href="#sh-i-digger" /></svg>Serialised assets
+        @if (Model.InspectionsOverdue > 0) { <span class="count alarm" title="Inspections overdue">@Model.InspectionsOverdue</span> }</a>
+    <h2>Accounts</h2>
+    <a class="side-link @Active("Invoicing")" asp-area="Office" asp-controller="Invoicing" asp-action="Index"><svg class="ico"><use href="#sh-i-invoice" /></svg>Invoicing</a>
+    <a class="side-link @Active("Reports")" asp-area="Office" asp-controller="Reports" asp-action="Utilisation"><svg class="ico"><use href="#sh-i-report" /></svg>Utilisation</a>
+    <h2>Elsewhere</h2>
+    <a class="side-link" asp-area="" asp-controller="Home" asp-action="Index"><svg class="ico"><use href="#sh-i-portal" /></svg>Customer portal</a>
+</nav>

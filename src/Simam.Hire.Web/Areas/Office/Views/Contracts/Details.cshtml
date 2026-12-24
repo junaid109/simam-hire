@@ -1,0 +1,276 @@
+@* Built by Junaid Malik · Simam Digital
+   The contract screen: one row per item, with check-out, off-hire and check-in where each applies. *@
+@model Simam.Hire.Web.Features.Contracts.ContractDetailsViewModel
+@{
+    var c = Model.Contract;
+    ViewData["Title"] = $"Contract {c.Number}";
+    var today = Model.Today;
+    var grades = Enum.GetValues<ConditionGrade>();
+    var movements = c.Lines.SelectMany(l => l.Movements.Select(m => (Line: l, Move: m))).OrderByDescending(x => x.Move.At).ToList();
+    var charges = c.Lines.SelectMany(l => l.DamageCharges.Select(d => (Line: l, Charge: d))).OrderBy(x => x.Charge.RaisedAt).ToList();
+    var onHireValue = Model.Lines.Sum(l => l.ChargeToDate);
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Contracts</a> / <a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId">@c.Customer!.Name</a></div>
+        <h1>Contract <span class="plate">@c.Number</span></h1>
+        <p>@Ui.State(Words.Of(c.Status)) @c.Depot!.Name, booked by @c.CreatedBy @Ui.When(c.CreatedAt)</p>
+    </div>
+</div>
+@if (Model.CustomerOnStop)
+{
+    <div class="flash flash-error" role="alert"><svg class="ico"><use href="#sh-i-alert" /></svg><span>@c.Customer!.Name is on stop: @c.Customer!.OnStopReason Nothing more can be checked out on this contract. Items already out can still come back.</span></div>
+}
+<div class="grid-3 mb-3">
+    <div class="panel panel-body">
+        <h2 class="h3">Customer</h2>
+        <dl class="dl-grid">
+            <dt>Account</dt><dd><span class="plate plate-muted">@c.Customer!.AccountNumber</span></dd>
+            <dt>Contact</dt><dd>@c.Customer!.ContactName</dd>
+            <dt>Phone</dt><dd>@c.Customer!.Phone</dd>
+            @if (c.PurchaseOrder is not null) { <dt>Order</dt><dd>@c.PurchaseOrder</dd> }
+        </dl>
+    </div>
+    <div class="panel panel-body">
+        <h2 class="h3">Hire</h2>
+        <dl class="dl-grid">
+            <dt>Start</dt><dd>@Ui.Date(c.HireStart)</dd>
+            <dt>Expected back</dt><dd>@Ui.Date(c.ExpectedEnd)</dd>
+            <dt>Site</dt><dd>@c.SiteAddress</dd>
+            @if (Model.QuoteNumber is not null) { <dt>From quote</dt><dd><a asp-controller="Quotes" asp-action="Details" asp-route-id="@c.QuoteId">@Model.QuoteNumber</a></dd> }
+        </dl>
+    </div>
+    <div class="panel panel-body">
+        <h2 class="h3">Charges</h2>
+        <dl class="dl-grid">
+            <dt>Hire to date</dt><dd>@Ui.Money(onHireValue) <span class="muted small">net</span></dd>
+            <dt>Invoiced</dt><dd>@Ui.Money(Model.Invoices.Sum(i => i.Net)) on @Words.Plural(Model.Invoices.Count, "invoice", "invoices")</dd>
+            <dt>Damage, loss</dt><dd>@Ui.Money(charges.Where(x => x.Charge.Status != ChargeStatus.Waived).Sum(x => x.Charge.Amount))</dd>
+        </dl>
+    </div>
+</div>
+
+<section class="panel mb-3" aria-labelledby="items-head">
+    <div class="panel-head"><h2 id="items-head">Items</h2><span class="small-label">Hire runs from check-out to the off-hire date, both days included</span></div>
+    @foreach (var v in Model.Lines)
+    {
+        var l = v.Line;
+        var m = l.Model!;
+        <div class="line @(v.Overdue ? "is-alarm" : "")" id="line-@l.Id">
+            <div>
+                <h3><span class="plate plate-muted me-2">@m.Code</span>@(l.Quantity > 1 ? $"{l.Quantity} x " : "")@Words.Sentence(m.Name)</h3>
+                <div class="facts">
+                    <span>@Ui.State(v.Overdue ? "overdue" : Words.Of(l.Status), v.Overdue)</span>
+                    @if (l.Asset is not null) { <span>Fleet number <a class="plate" asp-controller="Stock" asp-action="Asset" asp-route-id="@l.AssetId">@l.Asset.AssetTag</a></span> }
+                    <span><b>@Ui.Money(l.WeekRate)</b> a week, @Ui.Money(l.DayRate) a day</span>
+                    @if (l.OnHireDate is not null) { <span>Out <b>@Ui.Date(l.OnHireDate)</b></span> }
+                    @if (l.OffHireDate is not null) { <span>Off hire <b>@Ui.Date(l.OffHireDate)</b></span> }
+                    @if (l.ReturnedOn is not null) { <span>Back <b>@Ui.Date(l.ReturnedOn)</b></span> }
+                    @if (l.OnHireDate is not null) { <span>@Words.Plural(v.DaysOut, "day", "days") chargeable, <b>@Ui.Money(v.ChargeToDate)</b></span> }
+                    @if (l.InvoicedThrough is not null) { <span>Invoiced to @Ui.ShortDate(l.InvoicedThrough.Value)</span> }
+                </div>
+            </div>
+
+            @if (l.Status == ContractLineStatus.Reserved && !Model.CustomerOnStop)
+            {
+                <details open="@(Model.Lines.Count(x => x.Line.Status == ContractLineStatus.Reserved) == 1 && c.HireStart <= today)">
+                    <summary>Check out</summary>
+                    <div class="inner">
+                        <form method="post" action="@Url.Action("CheckOut", new { id = c.Id })" novalidate>
+                            <input type="hidden" name="LineId" value="@l.Id" />
+                            <div class="row g-3">
+                                @if (m.IsSerialised)
+                                {
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="out-asset-@l.Id">Fleet number</label>
+                                        <select class="form-select" id="out-asset-@l.Id" name="AssetId">
+                                            <option value="">Choose the unit going out…</option>
+                                            @foreach (var a in v.AvailableAssets)
+                                            {
+                                                <option value="@a.Id" disabled="@a.InspectionOverdue">@a.AssetTag@(a.HoursMeter is { } h ? $", {h:N0} h" : "")@(a.InspectionOverdue ? " – inspection overdue" : a.NextInspectionDue is { } due ? $", inspect by {Ui.Date(due)}" : "")</option>
+                                            }
+                                        </select>
+                                        @if (v.AvailableAssets.Count == 0)
+                                        {
+                                            <div class="form-text alarm-text">No @m.Name is available at this depot. Transfer one in or change the item.</div>
+                                        }
+                                    </div>
+                                }
+                                <div class="col-md-3">
+                                    <label class="form-label" for="out-cond-@l.Id">Condition</label>
+                                    <select class="form-select" id="out-cond-@l.Id" name="Condition">
+                                        @foreach (var g in grades.Where(g => g != ConditionGrade.D)) { <option value="@g" selected="@(g == ConditionGrade.A)">@Words.Of(g)</option> }
+                                    </select>
+                                </div>
+                                @if (m.IsSerialised)
+                                {
+                                    <div class="col-md-2">
+                                        <label class="form-label" for="out-hours-@l.Id">Hours meter</label>
+                                        <input class="form-control" type="number" min="0" id="out-hours-@l.Id" name="HoursMeter" />
+                                    </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <div class="form-check mb-2">
+                                            <input type="hidden" name="FuelFull" value="false" />
+                                            <input class="form-check-input" type="checkbox" id="out-fuel-@l.Id" name="FuelFull" value="true" checked />
+                                            <label class="form-check-label" for="out-fuel-@l.Id">Fuel full</label>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="col-12">
+                                    <label class="form-label" for="out-notes-@l.Id">Condition notes</label>
+                                    <input class="form-control" id="out-notes-@l.Id" name="Notes" placeholder="Existing marks, attachments sent with it" />
+                                </div>
+                            </div>
+                            <button class="btn btn-hire mt-3" type="submit">Check out</button>
+                        </form>
+                    </div>
+                </details>
+            }
+
+            @if (l.Status == ContractLineStatus.OnHire)
+            {
+                <details>
+                    <summary>Call off hire</summary>
+                    <div class="inner">
+                        <form method="post" action="@Url.Action("OffHire", new { id = c.Id })" class="row g-3 align-items-end" novalidate>
+                            <input type="hidden" name="LineId" value="@l.Id" />
+                            <div class="col-sm-4">
+                                <label class="form-label" for="off-date-@l.Id">Off-hire date</label>
+                                <input class="form-control" type="date" id="off-date-@l.Id" name="OffHireDate" value="@Ui.Iso(today)" min="@Ui.Iso(l.OnHireDate)" />
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label" for="off-ref-@l.Id">Off-hire reference</label>
+                                <input class="form-control" id="off-ref-@l.Id" name="Reference" placeholder="Name of the caller, or their reference" />
+                            </div>
+                            <div class="col-sm-3"><button class="btn btn-outline-secondary w-100" type="submit">Call off hire</button></div>
+                        </form>
+                        <p class="form-text mb-0 mt-2">Charging stops on the off-hire date. Book the collection, then check it in when it's back in the yard.</p>
+                    </div>
+                </details>
+            }
+
+            @if (l.Status is ContractLineStatus.OnHire or ContractLineStatus.OffHired)
+            {
+                <details open="@(l.Status == ContractLineStatus.OffHired)">
+                    <summary>Check in</summary>
+                    <div class="inner">
+                        <form method="post" action="@Url.Action("CheckIn", new { id = c.Id })" novalidate>
+                            <input type="hidden" name="LineId" value="@l.Id" />
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label" for="in-date-@l.Id">Returned on</label>
+                                    <input class="form-control" type="date" id="in-date-@l.Id" name="ReturnedOn" value="@Ui.Iso(today)" min="@Ui.Iso(l.OnHireDate)" max="@Ui.Iso(today)" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="in-cond-@l.Id">Condition</label>
+                                    <select class="form-select" id="in-cond-@l.Id" name="Condition">
+                                        @foreach (var g in grades) { <option value="@g" selected="@(g == ConditionGrade.B)">@Words.Of(g)</option> }
+                                    </select>
+                                </div>
+                                @if (m.IsSerialised)
+                                {
+                                    <div class="col-md-2">
+                                        <label class="form-label" for="in-hours-@l.Id">Hours meter</label>
+                                        <input class="form-control" type="number" min="@(l.Asset?.HoursMeter ?? 0)" id="in-hours-@l.Id" name="HoursMeter" />
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end">
+                                        <div class="form-check mb-2">
+                                            <input type="hidden" name="FuelFull" value="false" />
+                                            <input class="form-check-input" type="checkbox" id="in-fuel-@l.Id" name="FuelFull" value="true" checked />
+                                            <label class="form-check-label" for="in-fuel-@l.Id">Fuel full</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end">
+                                        <div class="form-check mb-2">
+                                            <input type="hidden" name="ToWorkshop" value="false" />
+                                            <input class="form-check-input" type="checkbox" id="in-shop-@l.Id" name="ToWorkshop" value="true" />
+                                            <label class="form-check-label" for="in-shop-@l.Id">Send to workshop</label>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="col-12">
+                                    <label class="form-label" for="in-notes-@l.Id">Condition notes</label>
+                                    <input class="form-control" id="in-notes-@l.Id" name="Notes" placeholder="New damage, missing attachments, cleaning needed" />
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label" for="in-charge-desc-@l.Id">Damage or loss charge <span class="muted">(optional)</span></label>
+                                    <input class="form-control" id="in-charge-desc-@l.Id" name="ChargeDescription" placeholder="For example: replacement bucket tooth" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="in-charge-amt-@l.Id">Charge (£, ex VAT)</label>
+                                    <input class="form-control" type="number" min="0" step="0.01" id="in-charge-amt-@l.Id" name="ChargeAmount" />
+                                </div>
+                            </div>
+                            <p class="form-text mt-2">Grade D quarantines the unit until a depot manager releases it. If it was still on hire, it's taken off hire on the return date.</p>
+                            <button class="btn btn-primary" type="submit">Check in</button>
+                        </form>
+                    </div>
+                </details>
+            }
+        </div>
+    }
+</section>
+
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-head"><h2>Yard movements</h2></div>
+        <div class="panel-body">
+            @if (movements.Count == 0)
+            {
+                <p class="muted mb-0">Nothing has left the yard yet.</p>
+            }
+            else
+            {
+                <ol class="timeline">
+                    @foreach (var (line, move) in movements)
+                    {
+                        <li>
+                            <div><strong>@(move.Type == MovementType.CheckOut ? "Checked out" : "Checked in")</strong> @(line.Asset?.AssetTag ?? line.Model!.Name), grade @Words.Of(move.Condition)@(move.HoursMeter is { } h ? $", {h:N0} h" : "")@(move.FuelFull ? "" : ", fuel not full")</div>
+                            @if (move.Notes is not null) { <div>@move.Notes</div> }
+                            <div class="when">@Ui.When(move.At) by @move.RecordedBy</div>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Invoices and charges</h2></div>
+        <div class="panel-flush table-responsive">
+            @if (Model.Invoices.Count == 0 && charges.Count == 0)
+            {
+                <div class="empty">Not invoiced yet. The next invoicing run picks this contract up.</div>
+            }
+            else
+            {
+                <table class="table">
+                    <tbody>
+                        @foreach (var i in Model.Invoices)
+                        {
+                            <tr>
+                                <td>@if (CurrentUser.IsManager) { <a asp-controller="Invoicing" asp-action="Invoice" asp-route-id="@i.Id">@i.Number</a> } else { @i.Number }</td>
+                                <td>@Ui.Date(i.PeriodFrom) to @Ui.Date(i.PeriodTo)</td>
+                                <td class="num">@Ui.Money(i.Net)</td>
+                                <td>@Ui.State(Words.Of(i.Status))</td>
+                            </tr>
+                        }
+                        @foreach (var (line, ch) in charges)
+                        {
+                            <tr>
+                                <td colspan="2">@ch.Description<div class="small muted">@(line.Asset?.AssetTag ?? line.Model!.Name), raised by @ch.RaisedBy</div></td>
+                                <td class="num">@Ui.Money(ch.Amount)</td>
+                                <td>
+                                    @Ui.State(ch.Status switch { ChargeStatus.Raised => "to invoice", ChargeStatus.Invoiced => "invoiced", _ => "waived" })
+                                    @if (ch.Status == ChargeStatus.Raised && CurrentUser.IsManager)
+                                    {
+                                        <form method="post" action="@Url.Action("WaiveCharge", new { id = c.Id, chargeId = ch.Id })" class="d-inline"><button class="btn btn-link btn-sm p-0 ms-2" type="submit" data-confirm="Waive this charge? It won't be invoiced.">Waive</button></form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
+</div>

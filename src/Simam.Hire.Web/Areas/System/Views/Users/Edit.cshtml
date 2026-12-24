@@ -1,0 +1,56 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.SystemAdmin.UserFormPage
+@{
+    var creating = Model.UserId is null;
+    ViewData["Title"] = creating ? "Add a user" : $"Edit {Model.Form.DisplayName}";
+    var f = Model.Form;
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Users and roles</a></div>
+        <h1>@ViewData["Title"]</h1>
+        <p>Sign-in is handled by the organisation's identity provider. This record controls the role and what the person can see.</p>
+    </div>
+</div>
+<form method="post" asp-action="@(creating ? "Create" : "Edit")" asp-route-id="@Model.UserId" novalidate class="panel panel-body form-narrow">
+    <div asp-validation-summary="All" class="validation-summary-errors"></div>
+    <div class="mb-3">
+        <label class="form-label" for="Form_DisplayName">Name</label>
+        <input class="form-control" id="Form_DisplayName" name="Form.DisplayName" value="@f.DisplayName" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="Form_Email">Email</label>
+        <input class="form-control" type="email" id="Form_Email" name="Form.Email" value="@f.Email" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="Form_Role">Role</label>
+        <select class="form-select" id="Form_Role" name="Form.Role">
+            @foreach (var r in Roles.All) { <option value="@r" selected="@(f.Role == r)">@Roles.Describe(r)</option> }
+        </select>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            <label class="form-label" for="Form_DepotId">Depot <span class="muted">(staff)</span></label>
+            <select class="form-select" id="Form_DepotId" name="Form.DepotId">
+                <option value="">None</option>
+                @foreach (var d in Model.Depots) { <option value="@d.Id" selected="@(f.DepotId == d.Id)">@d.Name</option> }
+            </select>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="Form_CustomerId">Customer account <span class="muted">(portal users)</span></label>
+            <select class="form-select" id="Form_CustomerId" name="Form.CustomerId">
+                <option value="">None</option>
+                @foreach (var c in Model.Customers) { <option value="@c.Id" selected="@(f.CustomerId == c.Id)">@c.Name (@c.AccountNumber)</option> }
+            </select>
+        </div>
+    </div>
+    <div class="form-check mb-3">
+        <input type="hidden" name="Form.IsActive" value="false" />
+        <input class="form-check-input" type="checkbox" id="Form_IsActive" name="Form.IsActive" value="true" checked="@f.IsActive" />
+        <label class="form-check-label" for="Form_IsActive">Active. Untick to stop the person signing in without losing their history.</label>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">@(creating ? "Add user" : "Save user")</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>

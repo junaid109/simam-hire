@@ -1,0 +1,65 @@
+@* Built by Junaid Malik · Simam Digital
+   The invoice document, shared by the portal and the back office. *@
+@model Simam.Hire.Web.Features.Billing.InvoiceDetailsViewModel
+@{
+    var i = Model.Invoice;
+}
+<div class="paper">
+    <div class="d-flex justify-content-between flex-wrap gap-3 mb-4">
+        <div>
+            <div class="small-label">Invoice to</div>
+            <h2 class="h3 mb-1">@i.Customer!.Name</h2>
+            <div class="muted">@i.Customer.AddressLine1@(i.Customer.AddressLine2 is null ? "" : $", {i.Customer.AddressLine2}")</div>
+            <div class="muted">@i.Customer.Town @i.Customer.Postcode</div>
+        </div>
+        <dl class="dl-grid">
+            <dt>Invoice</dt><dd><span class="plate">@i.Number</span></dd>
+            <dt>Account</dt><dd>@i.Customer.AccountNumber</dd>
+            <dt>Contract</dt><dd>@Model.ContractNumber</dd>
+            <dt>Period</dt><dd>@Ui.Date(i.PeriodFrom) to @Ui.Date(i.PeriodTo)</dd>
+            <dt>Issued</dt><dd>@Ui.Date(i.IssuedOn)</dd>
+            <dt>Due</dt><dd>@Ui.Date(i.DueOn)</dd>
+        </dl>
+    </div>
+    <table class="table">
+        <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Days</th><th class="num">Net</th></tr></thead>
+        <tbody>
+            @foreach (var l in i.Lines.OrderBy(l => l.DamageChargeId.HasValue).ThenBy(l => l.Id))
+            {
+                <tr>
+                    <td>@l.Description</td>
+                    <td class="num">@l.Quantity</td>
+                    <td class="num">@(l.ChargeableDays > 0 ? l.ChargeableDays.ToString(Ui.Gb) : "")</td>
+                    <td class="num">@Ui.Money(l.Net)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="totals">
+        <div><span>Net</span><span>@Ui.Money(i.Net)</span></div>
+        <div><span>VAT</span><span>@Ui.Money(i.Vat)</span></div>
+        <div class="grand"><span>Total</span><span>@Ui.Money(i.Gross)</span></div>
+        @foreach (var cn in i.CreditNotes.OrderBy(c => c.IssuedAt))
+        {
+            <div><span>Less credit @cn.Number</span><span>−@Ui.Money(cn.Gross)</span></div>
+        }
+        @if (i.CreditNotes.Count > 0)
+        {
+            <div class="grand"><span>Balance</span><span>@Ui.Money(i.Gross - i.CreditNotes.Sum(c => c.Gross))</span></div>
+        }
+    </div>
+    @if (i.CreditNotes.Count > 0)
+    {
+        <h3 class="mt-4">Credit notes</h3>
+        <table class="table">
+            <thead><tr><th>Credit note</th><th>Issued</th><th>Reason</th><th class="num">Net</th><th class="num">VAT</th></tr></thead>
+            <tbody>
+                @foreach (var cn in i.CreditNotes.OrderBy(c => c.IssuedAt))
+                {
+                    <tr><td><span class="plate plate-muted">@cn.Number</span></td><td>@Ui.When(cn.IssuedAt)</td><td>@cn.Reason</td><td class="num">@Ui.Money(cn.Net)</td><td class="num">@Ui.Money(cn.Vat)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="form-text mt-4 mb-0">Kestrelmoor Hire is a fictional company used for demonstration. Payment terms: @((i.DueOn.DayNumber - i.IssuedOn.DayNumber)) days from the invoice date.</p>
+</div>

@@ -1,0 +1,36 @@
+@* Built by Junaid Malik · Simam Digital *@
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@model HealthReport
+@{
+    ViewData["Title"] = "Health checks";
+}
+<div class="app-head">
+    <div><h1>Health checks</h1><p>The same checks a monitor sees at <a href="/health">/health</a>, as JSON. Overall: @Ui.State(Model.Status.ToString().ToLowerInvariant(), Model.Status != HealthStatus.Healthy)</p></div>
+    <div class="actions"><a class="btn btn-outline-secondary" asp-action="Index">Check again</a></div>
+</div>
+@foreach (var (name, entry) in Model.Entries)
+{
+    var bad = entry.Status != HealthStatus.Healthy;
+    <section class="panel mb-3 @(bad ? "is-alarm" : "")">
+        <div class="panel-head">
+            <h2>@name</h2>
+            <span>@Ui.State(entry.Status.ToString().ToLowerInvariant(), bad) <span class="small muted ms-2">@entry.Duration.TotalMilliseconds.ToString("N0", Ui.Gb) ms</span></span>
+        </div>
+        <div class="panel-body">
+            <p class="mb-2">@entry.Description</p>
+            @if (entry.Data.Count > 0)
+            {
+                <dl class="dl-grid mb-0">
+                    @foreach (var (k, v) in entry.Data)
+                    {
+                        <dt>@k</dt><dd>@v</dd>
+                    }
+                </dl>
+            }
+            @if (entry.Exception is not null)
+            {
+                <p class="alarm-text mb-0 mt-2">@entry.Exception.Message</p>
+            }
+        </div>
+    </section>
+}

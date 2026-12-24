@@ -1,0 +1,71 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Quotes.QuoteFormPage<Simam.Hire.Web.Features.Quotes.QuoteForm>
+@{
+    var creating = Model.QuoteId is null;
+    ViewData["Title"] = creating ? "New quote" : $"Price quote {Model.QuoteNumber}";
+    var f = Model.Form;
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Quotes</a>@if (!creating) { <text> / <a asp-action="Details" asp-route-id="@Model.QuoteId">@Model.QuoteNumber</a></text> }</div>
+        <h1>@ViewData["Title"]</h1>
+        <p>Leave the week rate blank to use the list rate. The day rate follows the week rate. Odd days never cost more than a week.</p>
+    </div>
+</div>
+<form method="post" asp-action="@(creating ? "Create" : "Edit")" asp-route-id="@Model.QuoteId" novalidate>
+    <div asp-validation-summary="All" class="validation-summary-errors"></div>
+    <input type="hidden" name="Form.Source" value="@f.Source" />
+    <div class="grid-2 mb-3">
+        <div class="panel panel-body">
+            <h2 class="h3">Customer and depot</h2>
+            <div class="mb-3">
+                <label class="form-label" for="Form_CustomerId">Customer</label>
+                <select class="form-select" id="Form_CustomerId" name="Form.CustomerId">
+                    <option value="">Choose the customer…</option>
+                    @foreach (var c in Model.Customers)
+                    {
+                        <option value="@c.Id" selected="@(f.CustomerId == c.Id)">@c.Name (@c.AccountNumber)@(c.OnStop ? " – on stop" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_DepotId">Depot</label>
+                    <select class="form-select" id="Form_DepotId" name="Form.DepotId">
+                        @foreach (var d in Model.Depots) { <option value="@d.Id" selected="@(f.DepotId == d.Id)">@d.Name</option> }
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_CustomerReference">Customer reference</label>
+                    <input class="form-control" id="Form_CustomerReference" name="Form.CustomerReference" value="@f.CustomerReference" />
+                </div>
+            </div>
+        </div>
+        <div class="panel panel-body">
+            <h2 class="h3">Hire</h2>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_HireStart">Hire start</label>
+                    <input class="form-control" type="date" id="Form_HireStart" name="Form.HireStart" value="@Ui.Iso(f.HireStart)" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_HireEnd">Expected return</label>
+                    <input class="form-control" type="date" id="Form_HireEnd" name="Form.HireEnd" value="@Ui.Iso(f.HireEnd)" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="Form_SiteAddress">Site address</label>
+                    <input class="form-control" id="Form_SiteAddress" name="Form.SiteAddress" value="@f.SiteAddress" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="Form_Notes">Notes on the quote</label>
+                    <textarea class="form-control" id="Form_Notes" name="Form.Notes" rows="2">@f.Notes</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <partial name="_QuoteLines" model='(f.Lines, Model.Models, true, "Form")' />
+    <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary" type="submit">@(creating ? "Draft quote" : "Save prices")</button>
+        <a class="btn btn-outline-secondary" asp-action="@(creating ? "Index" : "Details")" asp-route-id="@Model.QuoteId">Cancel</a>
+    </div>
+</form>

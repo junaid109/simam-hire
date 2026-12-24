@@ -1,0 +1,111 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Customers.CustomerDetailsViewModel
+@{
+    var c = Model.Customer;
+    ViewData["Title"] = c.Name;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Customers</a></div>
+        <h1>@c.Name</h1>
+        <p><span class="plate plate-muted">@c.AccountNumber</span> @(c.AccountType == Simam.Hire.Domain.Customers.AccountType.Credit ? $"Credit account, limit {Ui.Money0(c.CreditLimit)}" : "Cash customer")</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@c.Id">Edit details</a>
+        <a class="btn btn-outline-secondary" asp-controller="Quotes" asp-action="Create" asp-route-customerId="@c.Id">New quote</a>
+        @if (!c.OnStop)
+        {
+            <a class="btn btn-primary" asp-controller="Contracts" asp-action="Create" asp-route-customerId="@c.Id">Book a hire</a>
+        }
+    </div>
+</div>
+@if (c.OnStop)
+{
+    <div class="flash flash-error" role="alert"><svg class="ico"><use href="#sh-i-alert" /></svg><span>On stop: @c.OnStopReason Nothing can be checked out to this customer until a depot manager clears the stop.</span></div>
+}
+<div class="kpis">
+    <div class="kpi"><div class="kpi-value">@Model.ItemsOnHire</div><div class="kpi-label">Items on hire</div><div class="kpi-words">Across @Words.Plural(Model.Contracts.Count(x => x.Status is ContractStatus.OnHire or ContractStatus.PartReturned), "contract", "contracts")</div></div>
+    <div class="kpi @(c.CreditLimit > 0 && Model.Outstanding > c.CreditLimit ? "is-alarm" : "")"><div class="kpi-value">@Ui.Money0(Model.Outstanding)</div><div class="kpi-label">Outstanding</div><div class="kpi-words">@(c.CreditLimit > 0 ? $"{Math.Round(100 * Model.Outstanding / c.CreditLimit)}% of the credit limit" : "Cash account")</div></div>
+    <div class="kpi"><div class="kpi-value">@Model.Quotes.Count(q => q.Status is QuoteStatus.Requested or QuoteStatus.Draft or QuoteStatus.Sent or QuoteStatus.Accepted)</div><div class="kpi-label">Open quotes</div><div class="kpi-words">@Words.Plural(Model.Quotes.Count, "quote", "quotes") in recent history</div></div>
+    <div class="kpi"><div class="kpi-value">@Ui.Money0(Model.Invoices.Sum(i => i.Net))</div><div class="kpi-label">Invoiced, recent</div><div class="kpi-words">Net, last @Words.Plural(Model.Invoices.Count, "invoice", "invoices")</div></div>
+</div>
+<div class="grid-3 mb-3">
+    <div class="panel panel-body">
+        <h2 class="h3">Contact</h2>
+        <dl class="dl-grid">
+            <dt>Contact</dt><dd>@c.ContactName</dd>
+            <dt>Email</dt><dd>@c.Email</dd>
+            <dt>Phone</dt><dd>@c.Phone</dd>
+        </dl>
+    </div>
+    <div class="panel panel-body">
+        <h2 class="h3">Address</h2>
+        <p class="mb-0">@c.AddressLine1<br />@if (c.AddressLine2 is not null) { @c.AddressLine2<br /> }@c.Town<br />@c.Postcode</p>
+    </div>
+    <div class="panel panel-body">
+        <h2 class="h3">Account</h2>
+        <dl class="dl-grid">
+            <dt>Home depot</dt><dd>@(Model.HomeDepot ?? "None")</dd>
+            <dt>Customer since</dt><dd>@c.CreatedAt.ToString("MMMM yyyy", Ui.Gb)</dd>
+            <dt>Notes</dt><dd>@(c.Notes ?? "—")</dd>
+        </dl>
+    </div>
+</div>
+<div class="panel mb-3">
+    <div class="panel-head"><h2>Contracts</h2></div>
+    <div class="panel-flush table-responsive">
+        @if (Model.Contracts.Count == 0) { <div class="empty">No contracts yet.</div> }
+        else
+        {
+            <table class="table table-hover">
+                <thead><tr><th>Contract</th><th>Depot</th><th>Start</th><th>Expected back</th><th class="num">Items</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var x in Model.Contracts)
+                    {
+                        <tr class="@(x.Overdue ? "is-alarm" : "")"><td><a class="plate" asp-controller="Contracts" asp-action="Details" asp-route-id="@x.Id">@x.Number</a></td><td>@x.DepotCode</td><td>@Ui.Date(x.HireStart)</td><td>@Ui.Date(x.ExpectedEnd)</td><td class="num">@x.Items</td><td>@Ui.State(x.Overdue ? "overdue" : Words.Of(x.Status), x.Overdue)</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-head"><h2>Quotes</h2></div>
+        <div class="panel-flush table-responsive">
+            @if (Model.Quotes.Count == 0) { <div class="empty">No quotes.</div> }
+            else
+            {
+                <table class="table table-hover">
+                    <thead><tr><th>Quote</th><th>Dates</th><th class="num">Net</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var q in Model.Quotes)
+                        {
+                            <tr><td><a class="plate" asp-controller="Quotes" asp-action="Details" asp-route-id="@q.Id">@q.Number</a></td><td>@Ui.ShortDate(q.HireStart) to @Ui.ShortDate(q.HireEnd)</td><td class="num">@Ui.Money(q.NetTotal)</td><td>@Ui.State(Words.Of(q.Status))</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head"><h2>Invoices</h2></div>
+        <div class="panel-flush table-responsive">
+            @if (Model.Invoices.Count == 0) { <div class="empty">No invoices.</div> }
+            else
+            {
+                <table class="table table-hover">
+                    <thead><tr><th>Invoice</th><th>Issued</th><th class="num">Gross</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in Model.Invoices)
+                        {
+                            var late = i.Status is InvoiceStatus.Issued or InvoiceStatus.PartCredited && i.DueOn < today;
+                            <tr class="@(late ? "is-alarm" : "")"><td><a asp-controller="Invoicing" asp-action="Invoice" asp-route-id="@i.Id">@i.Number</a></td><td>@Ui.Date(i.IssuedOn)</td><td class="num">@Ui.Money(i.Gross)</td><td>@Ui.State(late ? "past due" : Words.Of(i.Status), late)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

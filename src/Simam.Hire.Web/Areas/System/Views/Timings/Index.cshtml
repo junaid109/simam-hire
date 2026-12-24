@@ -1,0 +1,58 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.SystemAdmin.TimingsViewModel
+@{
+    ViewData["Title"] = "Procedure timings";
+    var worst = Model.Rows.Count == 0 ? 1 : Math.Max(1, Model.Rows.Max(r => r.P95Ms));
+}
+<div class="app-head">
+    <div><h1>Procedure timings</h1><p>Every stored-procedure call made through Dapper is timed and stored in ops.ProcedureTimings. Old timings are cleared by the retention job.</p></div>
+</div>
+<nav class="tabs" aria-label="Time window">
+    @foreach (var (hours, label) in new[] { (1, "Last hour"), (24, "24 hours"), (168, "7 days"), (720, "30 days") })
+    {
+        <a class="@(Model.Hours == hours ? "active" : "")" asp-action="Index" asp-route-hours="@hours">@label</a>
+    }
+</nav>
+<div class="panel panel-flush mb-3">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty">No procedure calls in this window.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Procedure</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Average</th><th class="num">95th percentile</th><th class="w-meter"></th><th class="num">Slowest</th><th>Last call</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Rows)
+                    {
+                        <tr class="@(t.Failures > 0 ? "is-alarm" : "")">
+                            <td><code>@t.Procedure</code></td>
+                            <td class="num">@t.Calls.ToString("N0", Ui.Gb)</td>
+                            <td class="num">@(t.Failures == 0 ? "–" : t.Failures)</td>
+                            <td class="num">@t.AverageMs ms</td>
+                            <td class="num">@t.P95Ms ms</td>
+                            <td><div class="meter"><span data-meter="@Ui.Invariant(100m * t.P95Ms / worst)"></span></div></td>
+                            <td class="num">@t.MaxMs ms</td>
+                            <td>@Ui.When(t.LastCall)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<section class="panel">
+    <div class="panel-head"><h2>Slowest single calls</h2></div>
+    <div class="panel-flush table-responsive">
+        <table class="table">
+            <thead><tr><th>Procedure</th><th>At</th><th class="num">Rows</th><th class="num">Took</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Slowest)
+                {
+                    <tr class="@(t.Failed ? "is-alarm" : "")"><td><code>@t.Procedure</code></td><td>@Ui.When(t.At)</td><td class="num">@t.Rows</td><td class="num">@t.DurationMs ms</td><td>@Ui.State(t.Failed ? "failed" : "ok", t.Failed)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,19 @@
+@* Built by Junaid Malik · Simam Digital *@
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<nav class="side-section">
+    <h2>System management</h2>
+    <a class="side-link @Active("Dashboard")" asp-area="System" asp-controller="Dashboard" asp-action="Index"><svg class="ico"><use href="#sh-i-dashboard" /></svg>Overview</a>
+    <a class="side-link @Active("Health")" asp-area="System" asp-controller="Health" asp-action="Index"><svg class="ico"><use href="#sh-i-health" /></svg>Health checks</a>
+    <a class="side-link @Active("Jobs")" asp-area="System" asp-controller="Jobs" asp-action="Index"><svg class="ico"><use href="#sh-i-jobs" /></svg>Background jobs</a>
+    <a class="side-link @Active("Timings")" asp-area="System" asp-controller="Timings" asp-action="Index"><svg class="ico"><use href="#sh-i-timer" /></svg>Procedure timings</a>
+    <h2>People and records</h2>
+    <a class="side-link @Active("Users")" asp-area="System" asp-controller="Users" asp-action="Index"><svg class="ico"><use href="#sh-i-users" /></svg>Users and roles</a>
+    <a class="side-link @Active("Audit")" asp-area="System" asp-controller="Audit" asp-action="Index"><svg class="ico"><use href="#sh-i-audit" /></svg>Audit log</a>
+    <a class="side-link @Active("Settings")" asp-area="System" asp-controller="Settings" asp-action="Index"><svg class="ico"><use href="#sh-i-settings" /></svg>Settings</a>
+    <h2>Elsewhere</h2>
+    <a class="side-link" asp-area="Office" asp-controller="Dashboard" asp-action="Index"><svg class="ico"><use href="#sh-i-contract" /></svg>Back office</a>
+    <a class="side-link" asp-area="" asp-controller="Home" asp-action="Index"><svg class="ico"><use href="#sh-i-portal" /></svg>Customer portal</a>
+</nav>

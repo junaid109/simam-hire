@@ -1,0 +1,39 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model IReadOnlyList<Simam.Hire.Web.Features.SystemAdmin.UserListItem>
+@{
+    ViewData["Title"] = "Users and roles";
+    var now = DateTimeOffset.Now;
+}
+<div class="app-head">
+    <div><h1>Users and roles</h1><p>Staff belong to a depot. Customer users are linked to one customer account and only see that account on the portal.</p></div>
+    <div class="actions"><a class="btn btn-primary" asp-action="Create"><svg class="ico"><use href="#sh-i-plus" /></svg> Add a user</a></div>
+</div>
+<div class="panel panel-flush mb-3">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Depot or account</th><th>Last signed in</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td><span class="avatar me-2">@Ui.Initials(u.DisplayName)</span><a asp-action="Edit" asp-route-id="@u.Id" class="fw-semibold">@u.DisplayName</a></td>
+                        <td>@u.Email</td>
+                        <td>@Roles.Describe(u.Role)</td>
+                        <td>@(u.Customer ?? u.Depot ?? "–")</td>
+                        <td>@(u.LastSignInAt is { } s ? Ui.Ago(s, now) : "never")</td>
+                        <td>@Ui.State(u.IsActive ? "active" : "deactivated")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="panel panel-body">
+    <h2 class="h3">What each role can do</h2>
+    <dl class="dl-grid mb-0">
+        <dt>@Roles.Describe(Roles.Customer)</dt><dd>Browse equipment, request quotes, accept quotes, see their own hires and invoices.</dd>
+        <dt>@Roles.Describe(Roles.Counter)</dt><dd>Customers, quotes, contracts, check-out and check-in, availability and stock.</dd>
+        <dt>@Roles.Describe(Roles.DepotManager)</dt><dd>As the counter, plus credit limits and stops, invoicing runs, credit notes, waiving charges and workshop status.</dd>
+        <dt>@Roles.Describe(Roles.Administrator)</dt><dd>Everything above, plus this system area: users, settings, jobs and the audit log.</dd>
+    </dl>
+</div>

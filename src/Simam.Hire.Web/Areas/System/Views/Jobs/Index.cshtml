@@ -1,0 +1,54 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model IReadOnlyList<Simam.Hire.Web.Features.SystemAdmin.JobSummary>
+@{
+    ViewData["Title"] = "Background jobs";
+    var history = (IReadOnlyList<JobRun>)ViewData["History"]!;
+    var now = DateTimeOffset.Now;
+}
+<div class="app-head">
+    <div><h1>Background jobs</h1><p>Daily jobs run in the web host on the times below. Every run is recorded, whether it was scheduled or started here.</p></div>
+</div>
+<div class="panel panel-flush mb-3">
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Job</th><th>Runs at</th><th>Last run</th><th class="num">Failures, 14 days</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var j in Model)
+                {
+                    var bad = j.Last is { Succeeded: false };
+                    <tr class="@(bad ? "is-alarm" : "")">
+                        <td><div class="fw-semibold">@j.Name</div><div class="small muted">@j.Description</div></td>
+                        <td>@j.RunsAt.ToString("HH:mm", Ui.Gb)</td>
+                        <td>@(j.Last is null ? "never" : Ui.Ago(j.Last.StartedAt, now))@if (j.Last?.Message is { } m) { <div class="small muted">@m</div> }</td>
+                        <td class="num">@(j.FailuresLast14Days == 0 ? "–" : j.FailuresLast14Days)</td>
+                        <td>@(j.Last is null ? Ui.State("waiting") : Ui.State(bad ? "failed" : "ran", bad))</td>
+                        <td class="text-end">
+                            <form method="post" asp-action="Run"><input type="hidden" name="name" value="@j.Name" /><button class="btn btn-sm btn-outline-secondary" type="submit">Run now</button></form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<section class="panel">
+    <div class="panel-head"><h2>Run history</h2><span class="small-label">Latest 60 runs</span></div>
+    <div class="panel-flush table-responsive">
+        <table class="table">
+            <thead><tr><th>Job</th><th>Started</th><th class="num">Took</th><th>Started by</th><th class="num">Items</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var r in history)
+                {
+                    <tr class="@(r.Succeeded ? "" : "is-alarm")">
+                        <td>@r.JobName</td>
+                        <td>@Ui.When(r.StartedAt)</td>
+                        <td class="num">@(r.FinishedAt is { } f ? $"{(f - r.StartedAt).TotalMilliseconds:N0} ms" : "–")</td>
+                        <td>@r.TriggeredBy</td>
+                        <td class="num">@r.ItemsAffected</td>
+                        <td>@Ui.State(r.Succeeded ? "ran" : "failed", !r.Succeeded)@if (r.Message is not null) { <span class="small muted ms-2">@r.Message</span> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

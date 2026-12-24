@@ -1,0 +1,70 @@
+@* Built by Junaid Malik · Simam Digital
+   Shell for the back office and the system management dashboard: dark side navigation, top bar, content. *@
+@{
+    var area = ViewContext.RouteData.Values["area"] as string ?? "";
+    var isOffice = area.Equals("Office", StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string t ? $"{t} – " : "")@(isOffice ? "Back office" : "System") – Simam Hire</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+    <a class="visually-hidden-focusable" href="#main">Skip to content</a>
+    <partial name="_Icons" />
+    <div class="app">
+        <aside class="side" aria-label="@(isOffice ? "Back office" : "System management")">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Brand" /></a>
+            <partial name="_Nav" />
+            <div class="side-foot">
+                Built by Junaid Malik · Simam Digital
+            </div>
+        </aside>
+        <div class="main-col">
+            <header class="topbar">
+                @if (isOffice)
+                {
+                    <form class="search" method="get" asp-area="Office" asp-controller="Contracts" asp-action="Index" role="search">
+                        <svg class="ico"><use href="#sh-i-search" /></svg>
+                        <label class="visually-hidden" for="q">Search contracts</label>
+                        <input class="form-control form-control-sm" id="q" name="q" placeholder="Contract, customer, site or PO" value="@Context.Request.Query["q"]" />
+                    </form>
+                    @await Component.InvokeAsync("DepotSwitch")
+                }
+                else
+                {
+                    <span class="state">System management</span>
+                }
+                <div class="user-chip">
+                    @if (isOffice && CurrentUser.IsAdministrator)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-area="System" asp-controller="Dashboard" asp-action="Index">System</a>
+                    }
+                    else if (!isOffice)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-area="Office" asp-controller="Dashboard" asp-action="Index">Back office</a>
+                    }
+                    <span class="avatar" aria-hidden="true">@Ui.Initials(CurrentUser.Name)</span>
+                    <span class="who">@CurrentUser.Name<small>@Roles.Describe(CurrentUser.Role ?? "")</small></span>
+                    <form method="post" asp-area="" asp-controller="Auth" asp-action="SignOut" class="m-0">
+                        <button class="btn btn-sm btn-link px-1" type="submit" title="Sign out"><svg class="ico"><use href="#sh-i-signout" /></svg><span class="visually-hidden">Sign out</span></button>
+                    </form>
+                </div>
+            </header>
+            <main id="main" class="content">
+                <partial name="_Flash" />
+                @RenderBody()
+            </main>
+            <footer class="app-foot"><partial name="_Watermark" /></footer>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

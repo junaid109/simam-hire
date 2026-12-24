@@ -1,0 +1,13 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Billing.InvoiceDetailsViewModel
+@{
+    ViewData["Title"] = Model.Invoice.Number;
+}
+<div class="container mb-5">
+    <div class="page-head">
+        <div class="crumbs"><a asp-action="Index">My hires</a> / Invoices</div>
+        <h1>Invoice @Model.Invoice.Number</h1>
+        <p>@Ui.State(Words.Of(Model.Invoice.Status))</p>
+    </div>
+    <partial name="_InvoicePaper" model="Model" />
+</div>

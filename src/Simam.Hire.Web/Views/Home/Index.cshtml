@@ -1,0 +1,103 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Controllers.HomeViewModel
+@{
+    ViewData["Title"] = "Tool and plant hire";
+}
+<section class="hero">
+    <div class="container hero-inner">
+        <div>
+            <h1>Kit for the job, out of the yard tomorrow.</h1>
+            <p class="lead">Diggers, access platforms, compaction, power and site safety from four Kestrelmoor Hire depots across Yorkshire and the North West. Check what is free on your dates, then ask for a quote.</p>
+            <div class="hero-facts">
+                <div><strong>@Model.Categories.Sum(c => c.ModelCount)</strong>lines in the catalogue</div>
+                <div><strong>@Model.Depots.Count</strong>depots</div>
+                <div><strong>7:00</strong>counters open, Monday to Saturday</div>
+            </div>
+        </div>
+        <form class="ticket" method="get" asp-controller="Catalogue" asp-action="Index" aria-labelledby="ticket-title">
+            <div class="ticket-head">
+                <h2 id="ticket-title">Find equipment</h2>
+                <span class="plate">HIRE</span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="hero-q">What do you need?</label>
+                <input class="form-control" id="hero-q" name="q" placeholder="Mini digger, scissor lift, generator…" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="hero-cat">Or browse a category</label>
+                <select class="form-select" id="hero-cat" name="category">
+                    <option value="">All categories</option>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.Slug">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <button class="btn btn-hire w-100" type="submit">Show equipment</button>
+            <p class="form-text mt-2 mb-0">Prices exclude VAT. Account customers see their agreed rates on quotes.</p>
+        </form>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <h2>Browse by category</h2>
+                <p>Everything is serviced, inspected and tagged before it goes out.</p>
+            </div>
+            <a class="btn btn-outline-secondary" asp-controller="Catalogue" asp-action="Index">See the full catalogue</a>
+        </div>
+        <div class="category-grid">
+            @foreach (var c in Model.Categories)
+            {
+                <a class="category" asp-controller="Catalogue" asp-action="Index" asp-route-category="@c.Slug">
+                    <span class="tile-ico"><partial name="_CategoryIcon" model="c.Icon" /></span>
+                    <span>
+                        <h3>@c.Name</h3>
+                        <p>@c.Summary</p>
+                        <p class="from">@Words.Plural(c.ModelCount, "item", "items") from @Ui.Money(c.FromDayRate) a day</p>
+                    </span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="section-head"><div><h2>Most hired this season</h2><p>The machines our counters send out most.</p></div></div>
+        <div class="model-grid">
+            @foreach (var m in Model.Featured)
+            {
+                <partial name="_ModelCard" model="m" />
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="section-head"><div><h2>How hiring works</h2></div></div>
+        <div class="steps">
+            <div class="step"><h3>Check the dates</h3><p>Every product page shows how many units each depot has free across your whole hire, not just on day one.</p></div>
+            <div class="step"><h3>Ask for a quote</h3><p>Send a request with your site and dates. The counter prices it, including any account discount, and sends it back.</p></div>
+            <div class="step"><h3>Accept and we book it</h3><p>Accept online. We reserve the kit, deliver or have it ready to collect, and you can follow it under My hires.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0" id="depots">
+    <div class="container">
+        <div class="section-head"><div><h2>Depots</h2><p>Counters open 7:00 to 17:00 weekdays and 7:30 to 12:00 on Saturdays.</p></div></div>
+        <div class="depot-list">
+            @foreach (var d in Model.Depots)
+            {
+                <div class="depot">
+                    <h3>@d.Name</h3>
+                    <p><span class="plate plate-muted">@d.Code</span></p>
+                </div>
+            }
+        </div>
+    </div>
+</section>

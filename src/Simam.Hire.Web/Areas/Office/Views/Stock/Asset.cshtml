@@ -1,0 +1,79 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Stock.AssetDetailsViewModel
+@{
+    var a = Model.Asset;
+    ViewData["Title"] = a.AssetTag;
+    var overdue = a.NextInspectionDue is { } due && due < Model.Today;
+    AssetStatus[] settable = [AssetStatus.Available, AssetStatus.InWorkshop, AssetStatus.Quarantined, AssetStatus.Retired];
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Stock</a> / <a asp-action="Assets" asp-route-modelId="@a.ModelId">@Words.Sentence(a.Model!.Name)</a></div>
+        <h1><span class="plate">@a.AssetTag</span> @Words.Sentence(a.Model!.Name)</h1>
+        <p>@Ui.State(Words.Of(a.Status)) Based at @a.Depot!.Name</p>
+    </div>
+</div>
+@if (overdue)
+{
+    <div class="flash flash-error" role="alert"><svg class="ico"><use href="#sh-i-alert" /></svg><span>Inspection overdue since @Ui.Date(a.NextInspectionDue). This unit can't be checked out until an inspection is recorded.</span></div>
+}
+<div class="kpis">
+    <div class="kpi"><div class="kpi-value">@(a.HoursMeter is { } h ? h.ToString("N0", Ui.Gb) : "–")</div><div class="kpi-label">Hours meter</div><div class="kpi-words">At the last check-in</div></div>
+    <div class="kpi"><div class="kpi-value">@Model.DaysOnHireLast90</div><div class="kpi-label">Days on hire</div><div class="kpi-words">In the last 90 days, @Math.Round(100m * Model.DaysOnHireLast90 / 90)% utilised</div></div>
+    <div class="kpi @(overdue ? "is-alarm" : "")"><div class="kpi-value">@(a.NextInspectionDue is { } n ? n.ToString("d MMM", Ui.Gb) : "–")</div><div class="kpi-label">Next inspection</div><div class="kpi-words">Last inspected @Ui.Date(a.LastInspection)</div></div>
+    <div class="kpi"><div class="kpi-value">@a.PurchasedOn.Year</div><div class="kpi-label">Bought</div><div class="kpi-words">Serial @a.SerialNumber</div></div>
+</div>
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-head"><h2>Hire history</h2></div>
+        <div class="panel-body">
+            @if (Model.History.Count == 0)
+            {
+                <p class="muted mb-0">Not hired out yet.</p>
+            }
+            else
+            {
+                <ol class="timeline">
+                    @foreach (var ev in Model.History)
+                    {
+                        <li>
+                            <div><strong>@(ev.Type == MovementType.CheckOut ? "Out" : "Back")</strong> on <a asp-controller="Contracts" asp-action="Details" asp-route-id="@ev.ContractId">@ev.ContractNumber</a>, @ev.CustomerName</div>
+                            <div>Grade @Words.Of(ev.Condition)@(ev.HoursMeter is { } hm ? $", {hm:N0} h" : "")@(ev.FuelFull ? "" : ", fuel not full")</div>
+                            @if (ev.Notes is not null) { <div>@ev.Notes</div> }
+                            <div class="when">@Ui.When(ev.At) by @ev.RecordedBy</div>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Workshop</h2></div>
+        <div class="panel-body">
+            @if (!CurrentUser.IsManager)
+            {
+                <p class="muted mb-0">A depot manager can move units in and out of the workshop, release them from quarantine and record inspections.</p>
+            }
+            else if (a.Status == AssetStatus.OnHire)
+            {
+                <p class="muted mb-0">The unit is on hire. Check it in on its contract first.</p>
+            }
+            else
+            {
+                <form method="post" asp-action="SetStatus" asp-route-id="@a.Id" class="row g-2 align-items-end mb-4">
+                    <div class="col-sm-8">
+                        <label class="form-label" for="status">Change status</label>
+                        <select class="form-select" id="status" name="status">
+                            @foreach (var s in settable.Where(s => s != a.Status)) { <option value="@s">@Words.Sentence(Words.Of(s))</option> }
+                        </select>
+                    </div>
+                    <div class="col-sm-4"><button class="btn btn-outline-secondary w-100" type="submit">Change</button></div>
+                </form>
+                <form method="post" asp-action="RecordInspection" asp-route-id="@a.Id">
+                    <p class="mb-2">Record a passed inspection today. Lifting and access kit is due again in six months, everything else in twelve.</p>
+                    <button class="btn btn-primary" type="submit">Record inspection</button>
+                </form>
+            }
+        </div>
+    </section>
+</div>

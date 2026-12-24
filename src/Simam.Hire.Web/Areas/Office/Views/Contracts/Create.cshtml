@@ -1,0 +1,67 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Contracts.ContractFormPage
+@{
+    ViewData["Title"] = "Book a hire";
+    var f = Model.Form;
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Contracts</a></div>
+        <h1>Book a hire</h1>
+        <p>For a walk-in or phone booking without a quote. Availability is checked for every item before the contract is saved.</p>
+    </div>
+    <div class="actions"><a class="btn btn-outline-secondary" asp-controller="Availability" asp-action="Index"><svg class="ico"><use href="#sh-i-calendar" /></svg> Check availability</a></div>
+</div>
+<form method="post" asp-action="Create" novalidate>
+    <div asp-validation-summary="All" class="validation-summary-errors"></div>
+    <div class="grid-2 mb-3">
+        <div class="panel panel-body">
+            <h2 class="h3">Customer</h2>
+            <div class="mb-3">
+                <label class="form-label" for="Form_CustomerId">Customer</label>
+                <select class="form-select" id="Form_CustomerId" name="Form.CustomerId">
+                    <option value="">Choose the customer…</option>
+                    @foreach (var c in Model.Customers)
+                    {
+                        <option value="@c.Id" selected="@(f.CustomerId == c.Id)" disabled="@c.OnStop">@c.Name (@c.AccountNumber)@(c.OnStop ? " – on stop" : "")</option>
+                    }
+                </select>
+                <div class="form-text">Customers on stop can't be booked.</div>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_PurchaseOrder">Purchase order</label>
+                    <input class="form-control" id="Form_PurchaseOrder" name="Form.PurchaseOrder" value="@f.PurchaseOrder" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_DepotId">Depot</label>
+                    <select class="form-select" id="Form_DepotId" name="Form.DepotId">
+                        @foreach (var d in Model.Depots) { <option value="@d.Id" selected="@(f.DepotId == d.Id)">@d.Name</option> }
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="panel panel-body">
+            <h2 class="h3">Hire</h2>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_HireStart">Hire start</label>
+                    <input class="form-control" type="date" id="Form_HireStart" name="Form.HireStart" value="@Ui.Iso(f.HireStart)" />
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="Form_ExpectedEnd">Expected return</label>
+                    <input class="form-control" type="date" id="Form_ExpectedEnd" name="Form.ExpectedEnd" value="@Ui.Iso(f.ExpectedEnd)" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="Form_SiteAddress">Site address</label>
+                    <input class="form-control" id="Form_SiteAddress" name="Form.SiteAddress" value="@f.SiteAddress" placeholder="Delivery address, or 'Collected from depot'" />
+                </div>
+            </div>
+        </div>
+    </div>
+    <partial name="_QuoteLines" model='(f.Lines, Model.Models, true, "Form")' />
+    <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary" type="submit">Book the hire</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>

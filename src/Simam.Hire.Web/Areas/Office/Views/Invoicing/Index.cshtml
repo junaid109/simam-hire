@@ -1,0 +1,105 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Billing.InvoicingViewModel
+@{
+    ViewData["Title"] = "Invoicing";
+    InvoiceStatus[] tabs = [InvoiceStatus.Issued, InvoiceStatus.PartCredited, InvoiceStatus.Credited, InvoiceStatus.Paid];
+}
+<div class="app-head">
+    <div><h1>Invoicing</h1><p>Hire is invoiced in arrears. Each run bills every item on hire up to the chosen date, plus any damage and loss charges raised at check-in.</p></div>
+</div>
+<div class="kpis">
+    <div class="kpi"><div class="kpi-value">@Model.LinesToInvoice</div><div class="kpi-label">Items with hire to invoice</div><div class="kpi-words">On hire, or returned and not yet billed in full</div></div>
+    <div class="kpi"><div class="kpi-value">@Ui.Money0(Model.DamageToInvoice)</div><div class="kpi-label">Damage and loss to invoice</div><div class="kpi-words">Raised at check-in, net</div></div>
+    <div class="kpi"><div class="kpi-value">@Ui.Money0(Model.Unpaid)</div><div class="kpi-label">Unpaid</div><div class="kpi-words">Gross, after credit notes</div></div>
+    <div class="kpi @(Model.Overdue > 0 ? "is-alarm" : "")"><div class="kpi-value">@Ui.Money0(Model.Overdue)</div><div class="kpi-label">Past due</div><div class="kpi-words">@(Model.Overdue > 0 ? "Chase, or put the account on stop" : "Nothing past its due date")</div></div>
+</div>
+<div class="grid-2 mb-3">
+    <section class="panel">
+        <div class="panel-head"><h2>Run invoicing</h2><span class="small-label">hire.usp_RunInvoicing</span></div>
+        <div class="panel-body">
+            <form method="post" asp-action="Run" novalidate>
+                <div asp-validation-summary="All" class="validation-summary-errors"></div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-sm-7">
+                        <label class="form-label" for="Form_PeriodTo">Invoice everything up to</label>
+                        <input class="form-control" type="date" id="Form_PeriodTo" name="Form.PeriodTo" value="@Ui.Iso(Model.Form.PeriodTo)" />
+                    </div>
+                    <div class="col-sm-5"><button class="btn btn-primary w-100" type="submit" data-confirm="Run invoicing now? Invoices are numbered and issued straight away.">Run invoicing</button></div>
+                </div>
+                <p class="form-text mt-2 mb-0">One invoice per contract. The run is all or nothing: if anything fails, no invoices are issued and the failure is logged below. Only one run can happen at a time.</p>
+            </form>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Recent runs</h2></div>
+        <div class="panel-flush table-responsive">
+            @if (Model.Runs.Count == 0)
+            {
+                <div class="empty">No runs yet.</div>
+            }
+            else
+            {
+                <table class="table">
+                    <thead><tr><th>Up to</th><th>Started</th><th class="num">Invoices</th><th class="num">Net</th><th>Result</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Runs)
+                        {
+                            var failed = r.Status == RunStatus.Failed;
+                            <tr class="@(failed ? "is-alarm" : "")">
+                                <td>@Ui.Date(r.PeriodTo)</td>
+                                <td>@Ui.When(r.StartedAt)<div class="small muted">@r.StartedBy</div></td>
+                                <td class="num">@r.InvoicesCreated</td>
+                                <td class="num">@Ui.Money(r.TotalNet)</td>
+                                <td>@Ui.State(failed ? "failed" : r.Status == RunStatus.Running ? "running" : "completed", failed)@if (failed && r.Message is not null) { <div class="small alarm-text">@r.Message</div> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
+</div>
+<nav class="tabs" aria-label="Invoice status">
+    <a class="@(Model.Status is null ? "active" : "")" asp-action="Index" asp-route-q="@Model.Query">All</a>
+    @foreach (var s in tabs)
+    {
+        <a class="@(Model.Status == s ? "active" : "")" asp-action="Index" asp-route-status="@s" asp-route-q="@Model.Query">@Words.Sentence(Words.Of(s))</a>
+    }
+</nav>
+<form method="get" class="toolbar" role="search">
+    @if (Model.Status is not null) { <input type="hidden" name="status" value="@Model.Status" /> }
+    <div>
+        <label class="form-label" for="q">Search invoices</label>
+        <input class="form-control" id="q" name="q" value="@Model.Query" placeholder="Invoice number or customer" />
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<div class="panel panel-flush">
+    @if (Model.Invoices.Count == 0)
+    {
+        <div class="empty">No invoices match.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Invoice</th><th>Customer</th><th>Contract</th><th>Issued</th><th>Due</th><th class="num">Net</th><th class="num">Gross</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model.Invoices)
+                    {
+                        <tr class="@(i.Overdue ? "is-alarm" : "")">
+                            <td><a asp-action="Invoice" asp-route-id="@i.Id" class="fw-semibold">@i.Number</a></td>
+                            <td>@i.CustomerName</td>
+                            <td>@i.ContractNumber</td>
+                            <td>@Ui.Date(i.IssuedOn)</td>
+                            <td>@Ui.Date(i.DueOn)</td>
+                            <td class="num">@Ui.Money(i.Net)</td>
+                            <td class="num">@Ui.Money(i.Gross)</td>
+                            <td>@Ui.State(i.Overdue ? "past due" : Words.Of(i.Status), i.Overdue)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

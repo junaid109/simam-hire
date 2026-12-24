@@ -1,0 +1,70 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Controllers.SignInViewModel
+@{
+    Layout = null;
+    var groups = new (string Title, string Role)[]
+    {
+        ("Administrators", Roles.Administrator),
+        ("Depot managers", Roles.DepotManager),
+        ("Counter staff", Roles.Counter),
+        ("Customer contacts (portal)", Roles.Customer),
+    };
+}
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in – Simam Hire</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+    <partial name="_Icons" />
+    <div class="signin">
+        <div class="signin-art">
+            <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Brand" /></a>
+            <div>
+                <h1>Sign in to the yard.</h1>
+                <p class="mb-0">The counter, the depot managers and the system administrators use the same sign-in. Customers see their own hires, quotes and invoices.</p>
+            </div>
+            <div class="small"><partial name="_Watermark" /></div>
+        </div>
+        <main class="signin-main" id="main">
+            <partial name="_Flash" />
+            @if (!Model.DemoSignIn)
+            {
+                <h2>Sign-in is not set up</h2>
+                <p>This environment has no identity provider configured. Set up OpenID Connect as described in <code>docs/adr/0003-demo-sign-in.md</code>, or run locally in Development to use the demo accounts.</p>
+            }
+            else
+            {
+                <h2 class="mb-1">Choose a demo account</h2>
+                <p class="muted mb-4">Local demo only: the accounts below are fictional people at Kestrelmoor Hire and its customers, so there are no passwords. A real deployment signs in through your organisation's identity provider.</p>
+                @foreach (var (title, role) in groups)
+                {
+                    var people = Model.Personas.Where(p => p.Role == role).ToList();
+                    if (people.Count == 0) { continue; }
+                    <section class="persona-group">
+                        <h2>@title</h2>
+                        <div class="personas">
+                            @foreach (var p in people)
+                            {
+                                <form method="post" asp-action="SignIn" class="m-0">
+                                    <input type="hidden" name="userId" value="@p.Id" />
+                                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                    <button class="persona" type="submit">
+                                        <span class="avatar" aria-hidden="true">@Ui.Initials(p.Name)</span>
+                                        <span class="who">@p.Name<small>@p.Detail</small></span>
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </section>
+                }
+            }
+        </main>
+    </div>
+</body>
+</html>

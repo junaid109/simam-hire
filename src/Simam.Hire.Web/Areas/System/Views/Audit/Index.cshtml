@@ -1,0 +1,49 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.SystemAdmin.AuditViewModel
+@{
+    ViewData["Title"] = "Audit log";
+}
+<div class="app-head">
+    <div><h1>Audit log</h1><p>Who changed what, and when. Entries are written in the same transaction as the change and can't be edited here.</p></div>
+</div>
+<form method="get" class="toolbar" role="search">
+    <div>
+        <label class="form-label" for="q">Search</label>
+        <input class="form-control" id="q" name="q" value="@Model.Query" placeholder="Text, person or record id" />
+    </div>
+    <div>
+        <label class="form-label" for="action">Action</label>
+        <select class="form-select" id="action" name="action">
+            <option value="">Any action</option>
+            @foreach (var a in Model.Actions) { <option value="@a" selected="@(a == Model.Action)">@a</option> }
+        </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<div class="panel panel-flush">
+    @if (Model.Page.Items.Count == 0)
+    {
+        <div class="empty">No entries match.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Summary</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Page.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@Ui.When(a.At)</td>
+                            <td>@a.Actor</td>
+                            <td><code>@a.Action</code></td>
+                            <td class="text-nowrap">@a.EntityType @a.EntityId</td>
+                            <td>@a.Summary</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="(Model.Page.PageNumber, Model.Page.Pages, Model.Page.Total, (Func<int, string>)(p => Url.Action(null, new { q = Model.Query, action = Model.Action, page = p })!))" />
+    }
+</div>

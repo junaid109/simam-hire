@@ -1,0 +1,52 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Quotes.QuoteDetailsViewModel
+@{
+    var q = Model.Quote;
+    ViewData["Title"] = $"Quote {q.Number}";
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Quotes</a> / <a asp-controller="Customers" asp-action="Details" asp-route-id="@q.CustomerId">@q.Customer!.Name</a></div>
+        <h1>Quote <span class="plate">@q.Number</span></h1>
+        <p>@Ui.State(Words.Of(q.Status)) Raised from the @Words.Of(q.Source), @Ui.When(q.CreatedAt)</p>
+    </div>
+    <div class="actions">
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@q.Id">@(q.Status == QuoteStatus.Requested ? "Price this request" : "Re-price")</a>
+        }
+        @if (Model.CanSend)
+        {
+            <form method="post" asp-action="Send" asp-route-id="@q.Id"><button class="btn btn-primary" type="submit">Send to customer</button></form>
+        }
+        @if (Model.CanAccept)
+        {
+            <form method="post" asp-action="Accept" asp-route-id="@q.Id"><button class="btn btn-outline-secondary" type="submit" data-confirm="Mark this quote as accepted by the customer on the phone?">Accepted by phone</button></form>
+        }
+        @if (Model.CanConvert)
+        {
+            <form method="post" asp-action="Convert" asp-route-id="@q.Id"><button class="btn btn-hire" type="submit">Convert to contract</button></form>
+        }
+        @if (Model.CanDecline)
+        {
+            <form method="post" asp-action="Decline" asp-route-id="@q.Id"><button class="btn btn-link text-secondary" type="submit" data-confirm="Mark this quote as declined? It can't be re-opened.">Declined</button></form>
+        }
+    </div>
+</div>
+@if (q.Customer!.OnStop)
+{
+    <div class="flash flash-error" role="alert"><svg class="ico"><use href="#sh-i-alert" /></svg><span>The customer is on stop: @q.Customer!.OnStopReason The quote can be priced, but it can't become a contract until the stop is cleared.</span></div>
+}
+@if (Model.ContractNumber is not null)
+{
+    <div class="flash flash-ok" role="status"><svg class="ico"><use href="#sh-i-check" /></svg><span>Converted to contract <strong>@Model.ContractNumber</strong>.</span></div>
+}
+@if (q.Status == QuoteStatus.Requested)
+{
+    <div class="callout mb-3">Requested on the portal. Check availability, agree any account rates, then price and send it. List rates are shown until it's priced.</div>
+}
+else if (q.Status == QuoteStatus.Sent && Model.Today > q.ValidUntil)
+{
+    <div class="callout mb-3">This quote lapsed on @Ui.Date(q.ValidUntil). The overnight job will mark it expired. Re-price it to send a fresh one.</div>
+}
+<partial name="_QuoteBody" model="Model" />

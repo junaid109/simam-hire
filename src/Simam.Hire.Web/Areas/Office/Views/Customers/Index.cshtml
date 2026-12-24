@@ -1,0 +1,53 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Customers.CustomerListViewModel
+@{
+    ViewData["Title"] = "Customers";
+}
+<div class="app-head">
+    <div><h1>Customers</h1><p>Accounts and cash customers. Search by name, account number, contact, email or postcode.</p></div>
+    @if (CurrentUser.IsManager)
+    {
+        <div class="actions"><a class="btn btn-primary" asp-action="Create"><svg class="ico"><use href="#sh-i-plus" /></svg> Open an account</a></div>
+    }
+</div>
+<form method="get" class="toolbar" role="search">
+    <div>
+        <label class="form-label" for="q">Search customers</label>
+        <input class="form-control" id="q" name="q" value="@Model.Query" placeholder="Name, account or postcode" />
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="onStop" name="onStop" value="true" checked="@Model.OnStopOnly" />
+        <label class="form-check-label" for="onStop">On stop only</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<div class="panel panel-flush">
+    @if (Model.Page.Items.Count == 0)
+    {
+        <div class="empty">No customers match. Check the spelling, or search by account number.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Account</th><th>Customer</th><th>Contact</th><th>Town</th><th>Type</th><th class="num">Live contracts</th><th>Last hire</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Page.Items)
+                    {
+                        <tr class="@(c.OnStop ? "is-alarm" : "")">
+                            <td><span class="plate plate-muted">@c.AccountNumber</span></td>
+                            <td><a asp-action="Details" asp-route-id="@c.Id" class="fw-semibold">@c.Name</a></td>
+                            <td>@c.ContactName</td>
+                            <td>@c.Town</td>
+                            <td>@(c.AccountType == Simam.Hire.Domain.Customers.AccountType.Credit ? "Credit" : "Cash")</td>
+                            <td class="num">@c.LiveContracts</td>
+                            <td>@Ui.Date(c.LastHire)</td>
+                            <td>@Ui.State(c.OnStop ? "on stop" : "open", c.OnStop)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="(Model.Page.PageNumber, Model.Page.Pages, Model.Page.Total, (Func<int, string>)(p => Url.Action(null, new { q = Model.Query, onStop = Model.OnStopOnly, page = p })!))" />
+    }
+</div>

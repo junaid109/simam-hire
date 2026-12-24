@@ -1,0 +1,59 @@
+# Built by Junaid Malik · Simam Digital
+name: ci
+
+# Build and test on every push to main and every pull request. No deploy: Simam Hire runs locally.
+# Windows, because the solution includes the WinForms legacy app and the integration tests use SQL Server LocalDB.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Warnings are errors (Directory.Build.props), so analyser findings and NuGet audit warnings fail the build.
+      - name: Build
+        run: dotnet build Simam.Hire.slnx -c Release
+
+      # The runner image ships SQL Server Express LocalDB. The integration tests use a named instance and a
+      # throwaway database; without the instance they skip instead of failing.
+      - name: LocalDB instance for integration tests
+        shell: pwsh
+        run: |
+          sqllocaldb create SimamHire
+          sqllocaldb start SimamHire
+          sqllocaldb info SimamHire
+
+      - name: Tests
+        run: dotnet test --solution Simam.Hire.slnx -c Release --no-build
+
+      - name: Vulnerable NuGet packages
+        shell: pwsh
+        run: |
+          $report = dotnet list Simam.Hire.slnx package --vulnerable --include-transitive
+          $report
+          if ($report -match 'has the following vulnerable packages') {
+            Write-Output '::error::Vulnerable NuGet packages found (see the list above).'
+            exit 1
+          }

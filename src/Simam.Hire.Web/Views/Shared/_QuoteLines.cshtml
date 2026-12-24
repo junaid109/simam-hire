@@ -1,0 +1,52 @@
+@* Built by Junaid Malik · Simam Digital
+   Item rows for quote and contract forms. Blank rows are ignored on save. *@
+@model (List<Simam.Hire.Web.Features.Quotes.QuoteLineInput> Lines, IReadOnlyList<Simam.Hire.Web.Features.Catalogue.ModelCard> Models, bool ShowRates, string Prefix)
+@{ var p = Model.Prefix.Length == 0 ? "" : Model.Prefix + "."; var idp = Model.Prefix.Length == 0 ? "" : Model.Prefix + "_"; }
+<div class="panel">
+    <div class="panel-head"><h2>Items</h2><span class="small-label">Leave a row blank to skip it</span></div>
+    <div class="panel-flush">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col" class="num">Quantity</th>
+                    @if (Model.ShowRates) { <th scope="col" class="num">Agreed week rate (£)</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    var line = Model.Lines[i];
+                    <tr>
+                        <td>
+                            <label class="visually-hidden" for="@(idp)Lines_@(i)__ModelId">Item @(i + 1)</label>
+                            <select class="form-select" id="@(idp)Lines_@(i)__ModelId" name="@(p)Lines[@i].ModelId">
+                                <option value="">Choose an item…</option>
+                                @foreach (var group in Model.Models.GroupBy(m => m.CategoryName))
+                                {
+                                    <optgroup label="@group.Key">
+                                        @foreach (var m in group)
+                                        {
+                                            <option value="@m.Id" selected="@(line.ModelId == m.Id)">@m.Code · @Words.Sentence(m.Name) (@Ui.Money(m.DayRate) day / @Ui.Money(m.WeekRate) week)</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </td>
+                        <td class="num">
+                            <label class="visually-hidden" for="@(idp)Lines_@(i)__Quantity">Quantity for item @(i + 1)</label>
+                            <input class="form-control text-end" type="number" min="1" max="999" id="@(idp)Lines_@(i)__Quantity" name="@(p)Lines[@i].Quantity" value="@line.Quantity" />
+                        </td>
+                        @if (Model.ShowRates)
+                        {
+                            <td class="num">
+                                <label class="visually-hidden" for="@(idp)Lines_@(i)__WeekRate">Agreed week rate for item @(i + 1)</label>
+                                <input class="form-control text-end" type="number" min="0" step="0.01" id="@(idp)Lines_@(i)__WeekRate" name="@(p)Lines[@i].WeekRate" value="@(line.WeekRate is { } r ? Ui.Invariant(r) : "")" placeholder="List" />
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

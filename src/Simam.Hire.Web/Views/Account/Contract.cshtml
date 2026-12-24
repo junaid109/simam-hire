@@ -1,0 +1,57 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Contracts.ContractDetailsViewModel
+@{
+    var c = Model.Contract;
+    ViewData["Title"] = c.Number;
+}
+<div class="container mb-5">
+    <div class="page-head">
+        <div class="crumbs"><a asp-action="Index">My hires</a> / Contracts</div>
+        <h1>Contract @c.Number</h1>
+        <p>@Ui.State(Words.Of(c.Status)) <span class="ms-2">@c.SiteAddress</span></p>
+    </div>
+    <div class="grid-3 mb-3">
+        <div class="panel panel-body"><div class="small-label">Depot</div><div class="fw-semibold">@c.Depot!.Name</div></div>
+        <div class="panel panel-body"><div class="small-label">Hire period</div><div class="fw-semibold">@Ui.Date(c.HireStart) to @Ui.Date(c.ExpectedEnd)</div></div>
+        <div class="panel panel-body"><div class="small-label">Your order number</div><div class="fw-semibold">@(c.PurchaseOrder ?? "None given")</div></div>
+    </div>
+    <div class="panel mb-3">
+        <div class="panel-head"><h2>Items</h2><span class="small-label">To call something off hire, phone the depot on its number below</span></div>
+        <div class="panel-flush table-responsive">
+            <table class="table">
+                <thead><tr><th>Item</th><th>Fleet number</th><th>Out</th><th>Off hire</th><th class="num">Days</th><th class="num">Hire to date</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lines)
+                    {
+                        <tr class="@(l.Overdue ? "is-alarm" : "")">
+                            <td>@(l.Line.Quantity > 1 ? $"{l.Line.Quantity} x " : "")@Words.Sentence(l.Line.Model!.Name)</td>
+                            <td>@(l.Line.Asset?.AssetTag ?? "—")</td>
+                            <td>@Ui.Date(l.Line.OnHireDate)</td>
+                            <td>@Ui.Date(l.Line.OffHireDate)</td>
+                            <td class="num">@l.DaysOut</td>
+                            <td class="num">@Ui.Money(l.ChargeToDate)</td>
+                            <td>@Ui.State(l.Overdue ? "past return date" : Words.Of(l.Line.Status), l.Overdue)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.Invoices.Count > 0)
+    {
+        <div class="panel">
+            <div class="panel-head"><h2>Invoices on this contract</h2></div>
+            <div class="panel-flush">
+                <table class="table table-hover">
+                    <thead><tr><th>Invoice</th><th>Period</th><th class="num">Total</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in Model.Invoices)
+                        {
+                            <tr><td><a asp-action="Invoice" asp-route-id="@i.Id">@i.Number</a></td><td>@Ui.Date(i.PeriodFrom) to @Ui.Date(i.PeriodTo)</td><td class="num">@Ui.Money(i.Gross)</td><td>@Ui.State(Words.Of(i.Status))</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

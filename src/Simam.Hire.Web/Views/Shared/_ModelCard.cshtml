@@ -1,0 +1,16 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Catalogue.ModelCard
+<a class="model-card" asp-area="" asp-controller="Catalogue" asp-action="Details" asp-route-code="@Model.Code">
+    <div class="model-art">
+        <span class="plate">@Model.Code</span>
+        <partial name="_CategoryIcon" model="Model.Icon" />
+    </div>
+    <div class="model-body">
+        <h3>@Words.Sentence(Model.Name)</h3>
+        <div class="model-meta">@Model.CategoryName@(Model.TicketRequired is null ? "" : $", operator needs {Model.TicketRequired}")</div>
+        <div class="rate">
+            <strong>@Ui.Money(Model.DayRate)</strong><span>a day</span>
+            <span class="ms-auto">@Ui.Money(Model.WeekRate) a week</span>
+        </div>
+    </div>
+</a>

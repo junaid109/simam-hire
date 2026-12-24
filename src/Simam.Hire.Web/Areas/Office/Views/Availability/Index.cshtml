@@ -1,0 +1,95 @@
+@* Built by Junaid Malik · Simam Digital
+   Availability calendar from hire.usp_GetAvailabilityCalendar: units free per model per day. *@
+@model Simam.Hire.Web.Features.Stock.CalendarViewModel
+@{
+    ViewData["Title"] = "Availability";
+    var days = Enumerable.Range(0, Model.Days).Select(i => Model.From.AddDays(i)).ToList();
+    var depot = Model.Depots.First(d => d.Id == Model.DepotId);
+}
+<div class="app-head">
+    <div><h1>Availability</h1><p>Units free each day at @depot.Name, after reservations, items on hire, and units in the workshop or quarantine.</p></div>
+</div>
+<form method="get" class="toolbar">
+    <div>
+        <label class="form-label" for="depotId">Depot</label>
+        <select class="form-select" id="depotId" name="depotId" data-autosubmit>
+            @foreach (var d in Model.Depots) { <option value="@d.Id" selected="@(d.Id == Model.DepotId)">@d.Name</option> }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="categoryId">Category</label>
+        <select class="form-select" id="categoryId" name="categoryId" data-autosubmit>
+            <option value="">All categories</option>
+            @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option> }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="from">From</label>
+        <input class="form-control" type="date" id="from" name="from" value="@Ui.Iso(Model.From)" />
+    </div>
+    <div>
+        <label class="form-label" for="days">Days</label>
+        <select class="form-select" id="days" name="days" data-autosubmit>
+            @foreach (var n in new[] { 7, 14, 21, 28, 42 }) { <option value="@n" selected="@(n == Model.Days)">@n</option> }
+        </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Show</button>
+    <div class="d-flex gap-2 ms-auto">
+        <a class="btn btn-outline-secondary" asp-route-depotId="@Model.DepotId" asp-route-categoryId="@Model.CategoryId" asp-route-from="@Ui.Iso(Model.From.AddDays(-Model.Days))" asp-route-days="@Model.Days">Earlier</a>
+        <a class="btn btn-outline-secondary" asp-route-depotId="@Model.DepotId" asp-route-categoryId="@Model.CategoryId" asp-route-from="@Ui.Iso(Model.From.AddDays(Model.Days))" asp-route-days="@Model.Days">Later</a>
+    </div>
+</form>
+<div class="cal-key mb-2">
+    <span><i class="k c-free"></i>Plenty free</span>
+    <span><i class="k c-some"></i>Half or less free</span>
+    <span><i class="k c-low"></i>One free</span>
+    <span><i class="k c-none"></i>None free</span>
+    <span><i class="k c-prov"></i>Includes accepted quotes not yet booked</span>
+</div>
+<div class="panel panel-body cal-wrap">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty">No equipment in this category at @depot.Name.</div>
+    }
+    else
+    {
+        <table class="cal">
+            <caption class="visually-hidden">Units available each day, by model</caption>
+            <thead>
+                <tr>
+                    <th class="model" scope="col">Model</th>
+                    @foreach (var d in days)
+                    {
+                        var weekend = d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+                        <th scope="col" class="@(weekend ? "weekend" : "") @(d == Model.Today ? "today" : "")" title="@Ui.Date(d)">@d.ToString("ddd", Ui.Gb)[..2]<br />@d.Day</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var category in Model.Rows.GroupBy(r => r.Key.Category))
+                {
+                    <tr><th class="model pt-3" colspan="@(Model.Days + 1)" scope="colgroup">@category.Key</th></tr>
+                    @foreach (var row in category)
+                    {
+                        var cells = row.ToDictionary(c => c.Day);
+                        var fleet = row.Max(c => c.Fleet);
+                        <tr>
+                            <td class="model"><span class="plate plate-muted me-2">@row.Key.Code</span>@Words.Sentence(row.Key.Name) <span class="muted small">of @fleet</span></td>
+                            @foreach (var d in days)
+                            {
+                                if (!cells.TryGetValue(d, out var cell))
+                                {
+                                    <td class="cell c-free">–</td>
+                                    continue;
+                                }
+                                var free = cell.Available;
+                                var css = free <= 0 ? "c-none" : free == 1 && cell.Fleet > 1 ? "c-low" : free * 2 <= cell.Fleet ? "c-some" : "c-free";
+                                <td class="cell @css @(cell.Provisional > 0 ? "c-prov" : "")" title="@Ui.Date(d): @cell.Available free of @cell.Fleet. @cell.Committed booked or out, @cell.Provisional on accepted quotes, @cell.OutOfService out of service.">@Math.Max(0, free)</td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>

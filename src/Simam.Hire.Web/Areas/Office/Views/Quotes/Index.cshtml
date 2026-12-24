@@ -1,0 +1,48 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Quotes.QuoteListViewModel
+@{
+    ViewData["Title"] = "Quotes";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    QuoteStatus[] tabs = [QuoteStatus.Requested, QuoteStatus.Draft, QuoteStatus.Sent, QuoteStatus.Accepted, QuoteStatus.Converted, QuoteStatus.Declined, QuoteStatus.Expired];
+}
+<div class="app-head">
+    <div><h1>Quotes</h1><p>Portal requests to price, drafts to send and quotes waiting on the customer.</p></div>
+    <div class="actions"><a class="btn btn-primary" asp-action="Create"><svg class="ico"><use href="#sh-i-plus" /></svg> New quote</a></div>
+</div>
+<nav class="tabs" aria-label="Quote status">
+    <a class="@(Model.Status is null ? "active" : "")" asp-action="Index" aria-current="@(Model.Status is null ? "page" : null)">All</a>
+    @foreach (var s in tabs)
+    {
+        <a class="@(Model.Status == s ? "active" : "")" asp-action="Index" asp-route-status="@s" aria-current="@(Model.Status == s ? "page" : null)">@Words.Sentence(Words.Of(s)) <span class="n">@(Model.Counts.GetValueOrDefault(s))</span></a>
+    }
+</nav>
+<div class="panel panel-flush">
+    @if (Model.Quotes.Count == 0)
+    {
+        <div class="empty">No quotes here.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Quote</th><th>Customer</th><th>Depot</th><th>Hire dates</th><th>From</th><th>Valid until</th><th class="num">Net</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var q in Model.Quotes)
+                    {
+                        var lapsing = q.Status is QuoteStatus.Sent && q.ValidUntil <= today.AddDays(2);
+                        <tr>
+                            <td><a class="plate" asp-action="Details" asp-route-id="@q.Id">@q.Number</a></td>
+                            <td>@q.CustomerName</td>
+                            <td>@q.DepotCode</td>
+                            <td>@Ui.ShortDate(q.HireStart) to @Ui.ShortDate(q.HireEnd)</td>
+                            <td>@Words.Of(q.Source)</td>
+                            <td>@Ui.Date(q.ValidUntil)@if (lapsing) { <div class="small muted">lapses soon</div> }</td>
+                            <td class="num">@(q.Status == QuoteStatus.Requested ? "to price" : Ui.Money(q.NetTotal))</td>
+                            <td>@Ui.State(Words.Of(q.Status))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

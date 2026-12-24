@@ -1,0 +1,10 @@
+@* Built by Junaid Malik · Simam Digital *@
+@{
+    ViewData["Title"] = "No access";
+}
+<div class="container mb-5">
+    <div class="page-head">
+        <h1>Your account cannot open this page</h1>
+        <p>You are signed in as @CurrentUser.Name (@Roles.Describe(CurrentUser.Role ?? "")). Ask an administrator if you need access, or <a asp-controller="Auth" asp-action="SignIn">sign in as someone else</a>.</p>
+    </div>
+</div>

@@ -1,0 +1,64 @@
+@* Built by Junaid Malik · Simam Digital *@
+@model Simam.Hire.Web.Features.Stock.AssetListViewModel
+@{
+    ViewData["Title"] = "Fleet register";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+<div class="app-head">
+    <div>
+        <div class="crumbs"><a asp-action="Index">Stock</a></div>
+        <h1>Fleet register@(Model.ModelName is null ? "" : $": {Words.Sentence(Model.ModelName)}")</h1>
+        <p>Every serialised unit, where it is and when it's next due an inspection.</p>
+    </div>
+</div>
+<form method="get" class="toolbar" role="search">
+    @if (Model.ModelId is not null) { <input type="hidden" name="modelId" value="@Model.ModelId" /> }
+    <div>
+        <label class="form-label" for="q">Fleet or serial number</label>
+        <input class="form-control" id="q" name="q" value="@Model.Query" placeholder="EX-0142" />
+    </div>
+    <div>
+        <label class="form-label" for="depotId">Depot</label>
+        <select class="form-select" id="depotId" name="depotId">
+            <option value="">All depots</option>
+            @foreach (var d in Model.Depots) { <option value="@d.Id" selected="@(d.Id == Model.DepotId)">@d.Name</option> }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+            <option value="">Any status</option>
+            @foreach (var s in Enum.GetValues<AssetStatus>()) { <option value="@s" selected="@(s == Model.Status)">@Words.Sentence(Words.Of(s))</option> }
+        </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<div class="panel panel-flush">
+    @if (Model.Assets.Count == 0)
+    {
+        <div class="empty">No units match.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Fleet number</th><th>Model</th><th>Serial</th><th>Depot</th><th class="num">Hours</th><th>Next inspection</th><th>On contract</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Assets)
+                    {
+                        <tr class="@(a.InspectionOverdue ? "is-alarm" : "")">
+                            <td><a class="plate" asp-action="Asset" asp-route-id="@a.Id">@a.AssetTag</a></td>
+                            <td>@Words.Sentence(a.ModelName)</td>
+                            <td class="muted">@a.SerialNumber</td>
+                            <td>@a.DepotCode</td>
+                            <td class="num">@(a.HoursMeter is { } h ? h.ToString("N0", Ui.Gb) : "–")</td>
+                            <td>@(a.InspectionOverdue ? Ui.State($"overdue since {Ui.ShortDate(a.NextInspectionDue!.Value)}", true) : new Microsoft.AspNetCore.Html.HtmlString(Ui.Date(a.NextInspectionDue)))</td>
+                            <td>@if (a.ContractId is not null) { <a asp-controller="Contracts" asp-action="Details" asp-route-id="@a.ContractId">@a.OnContract</a> } else { <span class="muted">–</span> }</td>
+                            <td>@Ui.State(Words.Of(a.Status))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

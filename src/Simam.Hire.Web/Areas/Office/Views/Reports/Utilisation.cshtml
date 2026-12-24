@@ -1,0 +1,55 @@
+@* Built by Junaid Malik · Simam Digital
+   Utilisation by category from hire.usp_GetUtilisation. *@
+@model Simam.Hire.Web.Features.Dashboard.UtilisationViewModel
+@{
+    ViewData["Title"] = "Utilisation";
+    var where = Model.DepotId is { } id ? Model.Depots.First(d => d.Id == id).Name : "all depots";
+}
+<div class="app-head">
+    <div><h1>Fleet utilisation</h1><p>Unit-days on hire as a share of unit-days owned, @where, @Ui.Date(Model.From) to @Ui.Date(Model.To).</p></div>
+</div>
+<form method="get" class="toolbar">
+    <div>
+        <label class="form-label" for="depotId">Depot</label>
+        <select class="form-select" id="depotId" name="depotId">
+            @foreach (var d in Model.Depots) { <option value="@d.Id" selected="@(d.Id == Model.DepotId)">@d.Name</option> }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="from">From</label>
+        <input class="form-control" type="date" id="from" name="from" value="@Ui.Iso(Model.From)" />
+    </div>
+    <div>
+        <label class="form-label" for="to">To</label>
+        <input class="form-control" type="date" id="to" name="to" value="@Ui.Iso(Model.To)" />
+    </div>
+    <button class="btn btn-primary" type="submit">Show</button>
+    <a class="btn btn-link" asp-action="Utilisation" asp-route-all="true" asp-route-from="@Ui.Iso(Model.From)" asp-route-to="@Ui.Iso(Model.To)">All depots</a>
+</form>
+<div class="kpis">
+    <div class="kpi"><div class="kpi-value">@Model.OverallPercent.ToString("0.0", Ui.Gb)%</div><div class="kpi-label">Overall utilisation</div><div class="meter mt-2"><span data-meter="@Ui.Invariant(Model.OverallPercent)"></span></div></div>
+    <div class="kpi"><div class="kpi-value">@Ui.Money0(Model.TotalValue)</div><div class="kpi-label">Hire value</div><div class="kpi-words">Net, at contract rates, for the period</div></div>
+    <div class="kpi"><div class="kpi-value">@Model.Rows.Sum(r => r.Fleet)</div><div class="kpi-label">Serialised units</div><div class="kpi-words">Bulk stock is not included</div></div>
+</div>
+<div class="panel panel-flush">
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Category</th><th class="num">Fleet</th><th class="num">Unit-days owned</th><th class="num">Unit-days on hire</th><th class="w-meter">Utilisation</th><th class="num">%</th><th class="num">Hire value</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Rows.OrderByDescending(r => r.UtilisationPercent ?? -1))
+                {
+                    <tr>
+                        <td>@r.CategoryName</td>
+                        <td class="num">@r.Fleet</td>
+                        <td class="num">@r.OwnedUnitDays.ToString("N0", Ui.Gb)</td>
+                        <td class="num">@r.OnHireUnitDays.ToString("N0", Ui.Gb)</td>
+                        <td><div class="meter"><span data-meter="@Ui.Invariant(r.UtilisationPercent ?? 0)"></span></div></td>
+                        <td class="num">@(r.UtilisationPercent is { } p ? p.ToString("0.0", Ui.Gb) : "–")</td>
+                        <td class="num">@Ui.Money0(r.HireValue)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="form-text mt-2">Target is 65% or better across the fleet. Categories below 40% for a quarter are candidates for transfer between depots or disposal.</p>

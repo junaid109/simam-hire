@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Simam.Hire.Domain/Simam.Hire.Domain.csproj" />
+    <Project Path="src/Simam.Hire.Data/Simam.Hire.Data.csproj" />
+    <Project Path="src/Simam.Hire.Web/Simam.Hire.Web.csproj" />
+  </Folder>
+  <Folder Name="/legacy/">
+    <Project Path="legacy/Simam.Hire.Legacy/Simam.Hire.Legacy.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Simam.Hire.IntegrationTests/Simam.Hire.IntegrationTests.csproj" />
+    <Project Path="tests/Simam.Hire.UnitTests/Simam.Hire.UnitTests.csproj" />
+  </Folder>
+</Solution>
