@@ -6,6 +6,12 @@
 @font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamDisplay-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamDisplay-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamDisplay-ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+/* Simam Display draws a cut A, which belongs to the logo only. Headings take their capital A from Simam Sans, the same
+   design with a plain A. */
+@font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamSans-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap;unicode-range:U+41,U+C0-C5,U+100,U+102,U+104}
+@font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamSans-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap;unicode-range:U+41,U+C0-C5,U+100,U+102,U+104}
+@font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamSans-Bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+41,U+C0-C5,U+100,U+102,U+104}
+@font-face{font-family:"Simam Display";src:url(../fonts/simam/SimamSans-ExtraBold.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap;unicode-range:U+41,U+C0-C5,U+100,U+102,U+104}
 @font-face{font-family:"Simam Sans";src:url(../fonts/simam/SimamSans-Light.woff2) format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"Simam Sans";src:url(../fonts/simam/SimamSans-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Simam Sans";src:url(../fonts/simam/SimamSans-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -118,9 +124,11 @@ a.plate:hover{background:var(--sh-yellow-deep);color:#000}
 .table>tbody td{border-color:var(--sh-line-2);padding-top:.6rem;padding-bottom:.6rem}
 .table tr.is-alarm td:first-child{box-shadow:inset 3px 0 0 var(--sh-alarm)}
 .empty{padding:2.2rem 1rem;text-align:center;color:var(--sh-steel)}
-.dl-grid{display:grid;grid-template-columns:minmax(8rem,auto) 1fr;gap:.45rem 1.25rem;margin:0}
+.dl-grid{display:grid;grid-template-columns:fit-content(8rem) minmax(0,1fr);gap:.45rem 1.25rem;margin:0}
 .dl-grid dt{font-weight:500;color:var(--sh-steel);font-size:.86rem}
-.dl-grid dd{margin:0}
+.dl-grid dd{margin:0;overflow-wrap:break-word}
+/* Three cards beside the side menu are too narrow for two columns, so the label sits above its value. */
+@media (min-width:992px) and (max-width:1279.98px){.grid-3 .dl-grid{grid-template-columns:minmax(0,1fr);gap:0}.grid-3 .dl-grid dd{margin-bottom:.5rem}}
 
 /* ----- Flash ----- */
 .flash{display:flex;gap:.75rem;align-items:flex-start;border-radius:.55rem;padding:.8rem 1rem;margin-bottom:1.25rem;font-weight:500;border:1px solid var(--sh-line);background:var(--sh-paper)}
@@ -325,6 +333,8 @@ a.kpi:hover{border-color:var(--sh-slate)}
 .signin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:100vh}
 .signin-art{background:var(--sh-slate);color:#d3dae0;padding:3rem;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .signin-art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:repeating-linear-gradient(-45deg,var(--sh-yellow) 0 16px,var(--sh-slate) 16px 32px)}
+.signin-art .brand{color:#fff}
+.signin-art .small span{display:block}
 .signin-art h1{color:#fff;font-size:2.4rem;max-width:12ch}
 .signin-main{padding:3rem clamp(1.5rem,4vw,4rem);background:var(--sh-concrete);overflow-y:auto}
 .persona-group{margin-bottom:1.6rem}

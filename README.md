@@ -4,9 +4,10 @@
 
 Rental and hire management for plant and tool hire depots: catalogue and availability, quotes, contracts, check-out
 and check-in at the counter, monthly invoicing and credit notes, a customer portal, and a system management dashboard.
-It comes with the WinForms counter app it replaces, and a migration parity write-up for three of its screens.
+It comes with an example WinForms counter app to migrate from, and a parity write-up for three of its screens.
 
-All companies, people, addresses and phone numbers in the demo data are fictional. Phone numbers use Ofcom's drama
+**This is a reference system, not a client project.** The hire firm, Kestrelmoor Hire, is made up, and the "legacy" app
+was written for this repository with typical faults left in on purpose. All companies, people, addresses and phone numbers in the demo data are fictional. Phone numbers use Ofcom's drama
 ranges and email addresses use `.example` domains.
 
 ![Back office: today at the counter](docs/screenshots/office-dashboard.png)
@@ -18,7 +19,7 @@ ranges and email addresses use `.example` domains.
 | **Customer portal** (`/`) | Account customers | Browse equipment with live availability, request a quote, accept a quote, see hires on site, invoices and credit notes |
 | **Back office** (`/office`) | Counter staff and depot managers | Today's going-out and coming-back lists, customers and credit control, quotes, contracts with check-out, off-hire and check-in, the availability calendar, stock and the fleet register, invoicing runs, credit notes, utilisation |
 | **System** (`/system`) | Administrators | Health checks, background jobs with run-now, stored-procedure timings, users and roles, the audit log, business settings |
-| **Legacy** (`legacy/`) | The old counter | The WinForms app being replaced, kept to show what changed and why |
+| **Legacy** (`legacy/`) | Developers | An example WinForms counter app, written to show what a migration keeps, changes and fixes |
 
 The hire rules a depot lives by are written down once and tested:
 
@@ -28,6 +29,17 @@ The hire rules a depot lives by are written down once and tested:
 - Off-hire can't be dated before the item went out, or before the date it's already invoiced to.
 - A grade D return is **quarantined** until a depot manager releases it.
 - Invoicing is **in arrears**, one invoice per contract per run, in one transaction. Only one run can happen at a time.
+
+## What it does not do
+
+- **Production sign-in.** Only the local demo sign-in is built. A real deployment needs an OpenID Connect provider wired
+  in ([ADR 0003](docs/adr/0003-demo-sign-in.md)).
+- **Payments, email or accounts exports.** Invoices and credit notes stay in the app. It takes no card payments, sends
+  no messages and has no link to an accounting package.
+- **Edit conflicts on customer records.** If two people edit the same customer, the last save wins. Both saves are in the
+  audit log.
+- **Deployment.** It runs on a Windows machine with LocalDB. There are no hosting scripts, and it has not been load
+  tested.
 
 ## Screens
 
@@ -87,8 +99,7 @@ You need the .NET 10 SDK and SQL Server Express LocalDB (it comes with Visual St
    | An administrator | Administrator | System overview |
    | A customer contact | Customer | Their hires on the portal |
 
-Demo sign-in exists only when `Auth:DemoSignIn` is true, which is set only in `appsettings.Development.json`. A real
-deployment uses an OpenID Connect provider ([ADR 0003](docs/adr/0003-demo-sign-in.md)).
+Demo sign-in exists only when `Auth:DemoSignIn` is true, which is set only in `appsettings.Development.json`.
 
 ### The legacy counter app
 
@@ -123,7 +134,7 @@ src/
   Simam.Hire.Domain/   entities, hire rules, pricing (no dependencies)
   Simam.Hire.Data/     EF Core context and migrations, Sql/ (functions, procedures), Dapper gateway, demo seed
   Simam.Hire.Web/      Features/ (services and view models), Controllers/ (portal), Areas/Office, Areas/System
-legacy/                WinForms counter app being replaced
+legacy/                example WinForms counter app to migrate from
 tests/                 unit and integration tests
 docs/                  sql.md, design.md, adr/, migration/, screenshots/
 scripts/               setup-local-db.ps1

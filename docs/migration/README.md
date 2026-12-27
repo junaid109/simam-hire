@@ -2,9 +2,10 @@
 
 *Built by Junaid Malik · Simam Digital*
 
-The Kestrelmoor Hire counter ran on a WinForms app ([`legacy/`](../../legacy/README.md)) that read and wrote the
-database straight from its forms. Simam Hire replaces it with an ASP.NET Core MVC back office. The migration goes one
-screen at a time, and each screen is signed off against a parity checklist before the desktop screen is retired.
+This is a worked example, not a client project. Kestrelmoor Hire is fictional, and its WinForms counter app
+([`legacy/`](../../legacy/README.md)) was written for this repository, with typical faults left in on purpose. It reads
+and writes the database straight from its forms. Simam Hire replaces it with an ASP.NET Core MVC back office, one screen
+at a time, and each screen is checked against a parity checklist.
 
 | Screen | Legacy form | Web | Checklist |
 |---|---|---|---|
@@ -16,12 +17,11 @@ screen at a time, and each screen is signed off against a parity checklist befor
 
 Every screen goes through the same five steps, and its document has a section for each:
 
-1. **Original behaviour.** Every behaviour of the legacy screen, written down from the code and from watching the
-   counter use it, with the form and control names. Each one is ticked when the web version matches it, or marked as
+1. **Original behaviour.** Every behaviour of the legacy screen, written down from the code, with the form
+   and control names. Each one is ticked when the web version matches it, or marked as
    changed with the reason.
 2. **Design.** How the screen works on the web: route, layout and what the user sees.
-3. **Feedback.** What counter staff and the depot managers said, and the decisions that came out of it: what is kept,
-   what is fixed and why.
+3. **Decisions.** What is kept, what is fixed and why.
 4. **Build.** The controller, service, view model and domain rules that implement it.
 5. **Tests.** The tests that prove parity and the fixes.
 

@@ -39,14 +39,16 @@ number (only units that can go out are offered), condition, hours meter, fuel fu
 as one plain message at the top of the page, written for the person at the counter (for example
 "EXC015-04 is overdue its inspection (due 3 Dec 2026).").
 
-## 3. Feedback
+## 3. Decisions
 
-- *Depot managers:* kit went out to on-stop customers because the warning was clicked through. Decision: on stop now
-  blocks; accounts clears the stop first.
-- *Workshop:* machines overdue their thorough examination were going out. Decision: block, and show the due date.
-- *Accounts:* refuelling disputes were lost because check-out always said "full". Decision: record fuel as given.
-- *Counter staff:* the hours meter was often mistyped and then missing. Decision: validate it as a whole number.
-- Kept as it was: the grade scale, the free-text notes and the one-line-at-a-time flow, which the counter likes.
+Kestrelmoor Hire is fictional, so these are design decisions for a made-up depot, not feedback from real users.
+
+- **On stop:** a warning can be clicked through, so on stop now blocks check-out until the stop is cleared.
+- **Inspections:** nothing in the old screen stopped a machine going out overdue its inspection. It's now blocked, and
+  the message shows the due date.
+- **Fuel:** the old screen always recorded "full", which is no help in a refuelling dispute. Fuel is recorded as given.
+- **Hours meter:** the old screen dropped a mistyped reading without saying so. It's now validated as a whole number.
+- **Kept as it was:** the grade scale, the free-text notes and the one-line-at-a-time flow.
 
 ## 4. Build
 

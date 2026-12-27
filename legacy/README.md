@@ -2,8 +2,8 @@
 
 *Built by Junaid Malik · Simam Digital*
 
-This is the desktop app that the counter staff at Kestrelmoor Hire (a fictional hire firm) used before the Simam Hire
-web back office. It is a deliberately ordinary 2010s-style WinForms app: ADO.NET straight from the forms, dense
+This is the "before" half of a worked migration example. It was written for this repository and never used by a real
+business: Kestrelmoor Hire is fictional. It is a deliberately ordinary 2010s-style WinForms app: ADO.NET straight from the forms, dense
 `DataGridView` grids, modal message boxes and no sign-in. It exists to show the WinForms → ASP.NET Core MVC migration:
 each of its three screens is rebuilt in the web back office, with a parity checklist in
 [`docs/migration`](../docs/migration/README.md).
@@ -18,7 +18,7 @@ each of its three screens is rebuilt in the web back office, with a parity check
 
 It talks to the same SQL Server database as the web app, so set that up first:
 
-1. Junaid runs `scripts/setup-local-db.ps1` once. It creates the `SimamHire` LocalDB instance; nothing else does.
+1. Run `scripts/setup-local-db.ps1` once. It creates the `SimamHire` LocalDB instance; nothing else does.
 2. Run the web app once in Development so the migrations run and the demo data is seeded.
 3. Then:
 

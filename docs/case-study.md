@@ -1,22 +1,21 @@
-# Case-study notes: Simam Hire
+# Case study: Simam Hire
 
 *Built by Junaid Malik · Simam Digital*
 
-Notes for a showcase page. Rules for any public page: present tense, no test counts, no claimed clients or users, all
-demo companies fictional, and no vendor's product names or screens.
+Simam Hire is Simam Digital's own open-source reference system. It wasn't built for a client, and every company and
+person in it is fictional.
 
 ## The problem
 
 A plant and tool hire depot runs on three questions: *have we got one, when is it back, and what do we bill?* Many
-depots still answer them from a desktop counter app written fifteen years ago. It works, but it lets a machine
-overdue its inspection go out, it charges a day extra when a return is booked in the next morning, and the monthly
-invoicing is a long manual job that nobody wants to repeat.
+depots still run on older desktop software. The example counter app in this repository shows how that can go wrong: it
+lets a machine overdue its inspection go out, and it charges a day extra when a return is booked in the next morning.
 
 ## What Simam Hire does
 
-- **Availability you can trust.** One T-SQL function works out what each model has committed per day: reservations,
-  items on hire, and accepted quotes not yet booked. The portal, the quote form and the 42-day calendar all read the
-  same numbers.
+- **Availability you can trust.** One T-SQL function works out what each model has committed per day: reservations and
+  items on hire. The portal, the quote form and the 42-day calendar all read the same numbers. Accepted quotes that
+  aren't booked yet are shown separately and don't hold stock.
 - **The counter's day on one screen.** What's going out, what's coming back, what's overdue, which quotes to price,
   and which units are blocked for inspection. Grey with words; red only when someone has to act.
 - **Check-out and check-in that hold the rules.** On stop blocks, inspection due blocks, the hours meter can't go
@@ -35,15 +34,7 @@ as each role.
 
 ## The migration story
 
-The WinForms counter app is in the repository. Three of its screens (customer lookup, check-out and check-in) have a
-parity write-up. Each one lists every behaviour of the old screen, then says whether it was kept, changed or fixed and
-why, and names the test that proves it. The fixes come from reading what the old screen did, not from
-anybody using it: this product has no client and no users.
-
-## Chips
-
-Try it as any role · .NET 10 MVC · SQL Server stored procedures · WinForms migration
-
-## Screenshots
-
-`docs/screenshots/`: office dashboard, contract check-in, availability calendar, invoicing, system overview, portal.
+The example WinForms counter app is in the repository, written for it with typical faults left in on purpose. Three of
+its screens (customer lookup, check-out and check-in) have a parity write-up. Each one lists every behaviour of the old
+screen, then says whether it was kept, changed or fixed and why, and names the tests that cover it. The fixes come from
+reading what the old screen did, not from anybody using it: this product has no client and no users.

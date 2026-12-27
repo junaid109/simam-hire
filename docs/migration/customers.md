@@ -23,9 +23,9 @@
 | [x] | Put a customer on stop or take them off | `chkOnStop` | Kept |
 | [x] | On-stop reason is optional | `txtOnStopReason` | Fixed: a reason is required when on stop |
 | [x] | No validation of email or postcode | `btnSave` | Fixed: server-side validation of email, UK postcode and phone |
-| [x] | Last save wins if two counters edit the same customer | `UPDATE … WHERE Id = @id` | Kept for now (see feedback) |
+| [x] | Last save wins if two counters edit the same customer | `UPDATE … WHERE Id = @id` | Kept for now (see decisions) |
 | [x] | Save writes an audit row (`CustomerUpdated`) as the Windows user | `Db.Audit` | Kept, as the signed-in user |
-| [x] | No way to set up a new customer: the accounts office did that | none | Changed: `Create` for depot managers and administrators |
+| [x] | No way to set up a new customer | none | Changed: `Create` for depot managers and administrators |
 | [x] | Contracts and invoices for the customer are not shown | none | Added: the details page lists them |
 
 ## 2. Design
@@ -37,15 +37,17 @@
 - **Edit and create**: one form with field-level messages. On-stop and its reason sit together; the reason box is
   required when the box is ticked.
 
-## 3. Feedback
+## 3. Decisions
 
-- *Counter staff:* "We put people on stop and forget to say why, then nobody knows who to ring." Decision: the reason
-  is required.
-- *Accounts:* bad email addresses meant invoices bounced. Decision: validate email, postcode and phone on the server.
-- *Depot managers:* waiting for the accounts office to open a cash account lost walk-in hires. Decision: managers can
-  create customers; the counter cannot.
-- *Concurrency:* two people editing the same customer at once is rare, so last-save-wins stays. Every save is audited,
-  so a lost edit can be traced and redone.
+Kestrelmoor Hire is fictional, so these are design decisions for a made-up depot, not feedback from real users.
+
+- **On-stop reason:** the old screen let a customer go on stop with no reason, so the next person couldn't tell why.
+  The reason is now required.
+- **Contact details:** a bad email address would mean an invoice never arrives. Email, postcode and phone are validated
+  on the server.
+- **New customers:** the old screen couldn't open an account. Depot managers can now; the counter can't.
+- **Concurrency:** two people editing one customer at once should be rare, so last-save-wins stays. Every save is
+  audited, so a lost edit can be traced and redone.
 
 ## 4. Build
 

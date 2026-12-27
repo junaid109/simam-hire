@@ -36,14 +36,16 @@ On the contract page each line that is out has a check-in form: return date, con
 notes, a send-to-workshop tick, and an optional damage charge (description and amount). After saving, the line shows "Returned" with the
 check-in details and any charge, and the contract status updates.
 
-## 3. Feedback
+## 3. Decisions
 
-- *Counter staff:* returns booked the next morning were charged an extra day because the date could not be changed.
-  Decision: allow back-dating within the hire.
-- *Workshop:* damaged machines went straight back on the available list and out again. Decision: grade D quarantines the
-  unit until a depot manager releases it, and the counter can send any return to the workshop.
-- *Accounts:* refuelling charges could not be backed up. Decision: record fuel on the way back too.
-- Kept as it was: one damage charge per check-in (more can be added from the contract page), and the off-hire rule.
+Kestrelmoor Hire is fictional, so these are design decisions for a made-up depot, not feedback from real users.
+
+- **Return date:** the old screen always used today, so a return booked in the next morning was charged an extra day.
+  Returns can now be back-dated within the hire.
+- **Damaged machines:** the old screen made every return available again. Grade D now quarantines the unit until a depot
+  manager releases it, and the counter can send any return to the workshop.
+- **Fuel:** it's recorded on the way back as well as on the way out, so a refuelling charge has a record behind it.
+- **Kept as it was:** one damage charge per check-in (more can be added from the contract page), and the off-hire rule.
 
 ## 4. Build
 
