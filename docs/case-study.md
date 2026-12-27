@@ -37,8 +37,8 @@ as each role.
 
 The WinForms counter app is in the repository. Three of its screens (customer lookup, check-out and check-in) have a
 parity write-up. Each one lists every behaviour of the old screen, then says whether it was kept, changed or fixed and
-why, and names the test that proves it. The fixes come from what the counter, the workshop and accounts said was going
-wrong.
+why, and names the test that proves it. The fixes come from reading what the old screen did, not from
+anybody using it: this product has no client and no users.
 
 ## Chips
 
