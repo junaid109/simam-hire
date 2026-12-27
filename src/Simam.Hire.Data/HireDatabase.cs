@@ -39,6 +39,7 @@ public static class HireDatabase
         services.AddSingleton<ProcedureGateway>();
         services.AddScoped<IHireProcedures, HireProcedures>();
         services.AddScoped<PaperworkNumbers>();
+        services.AddSingleton<DepotBookingLock>();
         services.AddScoped<Seeding.DemoDataSeeder>();
         return services;
     }

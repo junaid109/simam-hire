@@ -1,6 +1,7 @@
 // Built by Junaid Malik · Simam Digital
 using Microsoft.EntityFrameworkCore;
 using Simam.Hire.Data;
+using Simam.Hire.Data.Procedures;
 using Simam.Hire.Domain.Catalogue;
 using Simam.Hire.Domain.Hires;
 using Simam.Hire.Domain.Pricing;
@@ -9,13 +10,24 @@ using Simam.Hire.Web.Infrastructure;
 namespace Simam.Hire.Web.Features.Contracts;
 
 /// <summary>Hire contracts: booking, check-out, off-hire and check-in, with condition notes and damage charges.</summary>
-public sealed class ContractService(HireDbContext db, PaperworkNumbers numbers, AuditTrail audit, ICurrentUser user, TimeProvider clock)
+public sealed class ContractService(
+    HireDbContext db,
+    IHireProcedures procedures,
+    DepotBookingLock bookings,
+    PaperworkNumbers numbers,
+    AuditTrail audit,
+    ICurrentUser user,
+    TimeProvider clock)
 {
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().Date);
 
     public async Task<Contract> CreateFromQuoteAsync(Quote quote, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(quote);
+        var hireStart = quote.HireStart < Today ? Today : quote.HireStart;
+        var expectedEnd = quote.HireEnd < Today ? Today : quote.HireEnd;
+        await using var held = await bookings.HoldAsync(quote.DepotId, ct);
+        await EnsureFreeAsync(quote.DepotId, hireStart, expectedEnd, quote.Lines.Select(l => (l.ModelId, l.Quantity)), ct);
         var contract = new Contract
         {
             Number = await numbers.NextContractAsync(ct),
@@ -23,8 +35,8 @@ public sealed class ContractService(HireDbContext db, PaperworkNumbers numbers, 
             DepotId = quote.DepotId,
             QuoteId = quote.Id,
             Status = ContractStatus.Open,
-            HireStart = quote.HireStart < Today ? Today : quote.HireStart,
-            ExpectedEnd = quote.HireEnd < Today ? Today : quote.HireEnd,
+            HireStart = hireStart,
+            ExpectedEnd = expectedEnd,
             SiteAddress = quote.SiteAddress ?? "To be confirmed",
             PurchaseOrder = quote.CustomerReference,
             CreatedAt = clock.GetUtcNow(),
@@ -65,14 +77,17 @@ public sealed class ContractService(HireDbContext db, PaperworkNumbers numbers, 
 
         var ids = form.Lines.Where(l => l.ModelId is not null).Select(l => l.ModelId!.Value).ToList();
         var models = await db.Models.Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id, ct);
+        await using var held = await bookings.HoldAsync(form.DepotId!.Value, ct);
+        await EnsureFreeAsync(form.DepotId.Value, form.HireStart!.Value, form.ExpectedEnd!.Value,
+            form.Lines.Where(l => l.ModelId is not null).Select(l => (l.ModelId!.Value, l.Quantity)), ct);
         var contract = new Contract
         {
             Number = await numbers.NextContractAsync(ct),
             CustomerId = customer.Id,
-            DepotId = form.DepotId!.Value,
+            DepotId = form.DepotId.Value,
             Status = ContractStatus.Open,
-            HireStart = form.HireStart!.Value,
-            ExpectedEnd = form.ExpectedEnd!.Value,
+            HireStart = form.HireStart.Value,
+            ExpectedEnd = form.ExpectedEnd.Value,
             SiteAddress = form.SiteAddress!,
             PurchaseOrder = form.PurchaseOrder,
             CreatedAt = clock.GetUtcNow(),
@@ -102,6 +117,29 @@ public sealed class ContractService(HireDbContext db, PaperworkNumbers numbers, 
         audit.Record("ContractCreated", "Contract", contract.Id, $"{contract.Number} booked at the counter for {customer.Name}: {contract.Lines.Count} item(s).");
         await db.SaveChangesAsync(ct);
         return contract;
+    }
+
+    /// <summary>
+    /// Refuses a booking for more than the depot has free on its busiest day of the hire. Accepted quotes that aren't
+    /// contracts yet don't count against it; the calendar shows them and the counter decides.
+    /// Call it while holding the depot's booking lock.
+    /// </summary>
+    private async Task EnsureFreeAsync(int depotId, DateOnly from, DateOnly to, IEnumerable<(int ModelId, int Quantity)> items, CancellationToken ct)
+    {
+        foreach (var item in items.GroupBy(i => i.ModelId, i => i.Quantity))
+        {
+            var wanted = item.Sum();
+            var rows = await procedures.GetAvailabilityAsync(new AvailabilityQuery(from, to, ModelId: item.Key, DepotId: depotId), ct);
+            var free = rows.SingleOrDefault()?.Available ?? 0; // no row: the depot doesn't stock it
+            if (wanted <= free)
+            {
+                continue;
+            }
+
+            var name = await db.Models.Where(m => m.Id == item.Key).Select(m => m.Name).SingleAsync(ct);
+            var stock = free == 0 ? $"No {name} is free" : $"Only {free:N0} of {name} {(free == 1 ? "is" : "are")} free";
+            throw new HireRuleException($"{stock} at this depot from {from:d MMM yyyy} to {to:d MMM yyyy}; this booking needs {wanted:N0}. Change the dates or the quantity, or try another depot.");
+        }
     }
 
     public async Task<ContractListViewModel> ListAsync(ContractStatus? status, string? query, int? depotId, CancellationToken ct)

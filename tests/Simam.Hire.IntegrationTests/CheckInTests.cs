@@ -49,6 +49,19 @@ public sealed class CheckInTests(HireApp app)
     }
 
     [Fact]
+    public async Task Send_to_workshop_keeps_the_unit_off_the_available_list()
+    {
+        var hire = await Arrange.OnHireAsync(app, daysAgo: 3);
+        using var client = await app.SignedInAsAsync(Roles.Counter);
+        var form = Form(hire, condition: "C");
+        form["ToWorkshop"] = "true";
+        form["FuelFull"] = "false";
+        await client.FollowAsync(await PostAsync(client, hire, form));
+        (await app.WithDbAsync(db => db.Assets.Where(a => a.Id == hire.AssetId).Select(a => a.Status).SingleAsync())).ShouldBe(AssetStatus.InWorkshop);
+        (await app.WithDbAsync(db => db.ContractLines.Where(l => l.Id == hire.LineId).SelectMany(l => l.Movements).Where(m => m.Type == MovementType.CheckIn).Select(m => m.FuelFull).SingleAsync())).ShouldBe(false);
+    }
+
+    [Fact]
     public async Task A_damage_charge_is_raised_for_the_next_invoice()
     {
         var hire = await Arrange.OnHireAsync(app, daysAgo: 8);
@@ -60,6 +73,11 @@ public sealed class CheckInTests(HireApp app)
         var charge = await app.WithDbAsync(db => db.DamageCharges.SingleAsync(c => c.ContractLineId == hire.LineId));
         charge.Amount.ShouldBe(86.40m);
         charge.Status.ShouldBe(ChargeStatus.Raised);
+
+        // A manager can waive it from the same page.
+        using var manager = await app.SignedInAsAsync(Roles.DepotManager);
+        await manager.FollowAsync(await manager.PostFormAsync($"/office/contracts/details/{hire.ContractId}", $"/office/contracts/{hire.ContractId}/charges/{charge.Id}/waive", []));
+        (await app.WithDbAsync(db => db.DamageCharges.Where(c => c.Id == charge.Id).Select(c => c.Status).SingleAsync())).ShouldBe(ChargeStatus.Waived);
     }
 
     [Fact]

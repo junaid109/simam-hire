@@ -125,19 +125,46 @@ public sealed partial class HireApp : WebApplicationFactory<Program>, IAsyncLife
 
 public static class FormPosting
 {
-    /// <summary>Loads <paramref name="page"/> for its antiforgery token, then posts the form fields to <paramref name="action"/>.</summary>
-    public static async Task<HttpResponseMessage> PostFormAsync(this HttpClient client, string page, string action, Dictionary<string, string> fields)
+    /// <summary>
+    /// Loads <paramref name="page"/> and posts the fields to <paramref name="action"/> with the antiforgery token from
+    /// that form alone, as a browser would. A token elsewhere on the page (the sign-out form has one) doesn't count.
+    /// <paramref name="beforePost"/> runs while the page is open, for changes someone else makes in the meantime.
+    /// </summary>
+    public static async Task<HttpResponseMessage> PostFormAsync(this HttpClient client, string page, string action, Dictionary<string, string> fields, Func<Task>? beforePost = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(fields);
         var html = await client.GetStringAsync(page);
-        var token = HireApp.AntiforgeryToken().Match(html);
-        token.Success.ShouldBeTrue($"No antiforgery token on {page}.");
+        var form = html.Split("<form ").Skip(1).Select(f => f.Split("</form>")[0]).FirstOrDefault(f => f.Contains($"action=\"{action}\"", StringComparison.OrdinalIgnoreCase));
+        form.ShouldNotBeNull($"No form on {page} posts to {action}.");
+        var token = HireApp.AntiforgeryToken().Match(form);
+        token.Success.ShouldBeTrue($"The form on {page} that posts to {action} has no antiforgery token.");
         fields["__RequestVerificationToken"] = WebUtility.HtmlDecode(token.Groups[1].Value);
-        using var content = new FormUrlEncodedContent(fields);
+        if (beforePost is not null)
+        {
+            await beforePost();
+        }
+
+        using var content = new FormUrlEncodedContent(fields.SelectMany(f => AsBrowserSends(form, f.Key, f.Value)));
         using var request = new HttpRequestMessage(HttpMethod.Post, action) { Content = content };
         request.Headers.Referrer = new Uri(client.BaseAddress!, page);
         return await client.SendAsync(request);
+    }
+
+    /// <summary>
+    /// A tick box has a hidden "false" beside it. A browser sends both in page order when it's ticked and the server
+    /// takes the first, so the order on the page decides whether a tick is ever seen.
+    /// </summary>
+    private static IEnumerable<KeyValuePair<string, string>> AsBrowserSends(string form, string name, string value)
+    {
+        var inputs = form.Split("<input ").Skip(1).Select(i => i.Split('>')[0]).Where(i => i.Contains($"name=\"{name}\"", StringComparison.Ordinal)).ToList();
+        if (!inputs.Any(i => i.Contains("type=\"checkbox\"", StringComparison.Ordinal)))
+        {
+            return [new(name, value)];
+        }
+
+        return inputs.Where(i => value == "true" || !i.Contains("type=\"checkbox\"", StringComparison.Ordinal))
+            .Select(i => new KeyValuePair<string, string>(name, i.Contains("type=\"checkbox\"", StringComparison.Ordinal) ? "true" : "false"));
     }
 
     /// <summary>The flash message shown after a redirect, read from the page it redirects to.</summary>

@@ -76,7 +76,7 @@
                 <details open="@(Model.Lines.Count(x => x.Line.Status == ContractLineStatus.Reserved) == 1 && c.HireStart <= today)">
                     <summary>Check out</summary>
                     <div class="inner">
-                        <form method="post" action="@Url.Action("CheckOut", new { id = c.Id })" novalidate>
+                        <form method="post" asp-action="CheckOut" asp-route-id="@c.Id" novalidate>
                             <input type="hidden" name="LineId" value="@l.Id" />
                             <div class="row g-3">
                                 @if (m.IsSerialised)
@@ -110,9 +110,9 @@
                                     </div>
                                     <div class="col-md-3 d-flex align-items-end">
                                         <div class="form-check mb-2">
-                                            <input type="hidden" name="FuelFull" value="false" />
                                             <input class="form-check-input" type="checkbox" id="out-fuel-@l.Id" name="FuelFull" value="true" checked />
                                             <label class="form-check-label" for="out-fuel-@l.Id">Fuel full</label>
+                                            <input type="hidden" name="FuelFull" value="false" />
                                         </div>
                                     </div>
                                 }
@@ -132,7 +132,7 @@
                 <details>
                     <summary>Call off hire</summary>
                     <div class="inner">
-                        <form method="post" action="@Url.Action("OffHire", new { id = c.Id })" class="row g-3 align-items-end" novalidate>
+                        <form method="post" asp-action="OffHire" asp-route-id="@c.Id" class="row g-3 align-items-end" novalidate>
                             <input type="hidden" name="LineId" value="@l.Id" />
                             <div class="col-sm-4">
                                 <label class="form-label" for="off-date-@l.Id">Off-hire date</label>
@@ -154,7 +154,7 @@
                 <details open="@(l.Status == ContractLineStatus.OffHired)">
                     <summary>Check in</summary>
                     <div class="inner">
-                        <form method="post" action="@Url.Action("CheckIn", new { id = c.Id })" novalidate>
+                        <form method="post" asp-action="CheckIn" asp-route-id="@c.Id" novalidate>
                             <input type="hidden" name="LineId" value="@l.Id" />
                             <div class="row g-3">
                                 <div class="col-md-3">
@@ -175,16 +175,16 @@
                                     </div>
                                     <div class="col-md-2 d-flex align-items-end">
                                         <div class="form-check mb-2">
-                                            <input type="hidden" name="FuelFull" value="false" />
                                             <input class="form-check-input" type="checkbox" id="in-fuel-@l.Id" name="FuelFull" value="true" checked />
                                             <label class="form-check-label" for="in-fuel-@l.Id">Fuel full</label>
+                                            <input type="hidden" name="FuelFull" value="false" />
                                         </div>
                                     </div>
                                     <div class="col-md-2 d-flex align-items-end">
                                         <div class="form-check mb-2">
-                                            <input type="hidden" name="ToWorkshop" value="false" />
                                             <input class="form-check-input" type="checkbox" id="in-shop-@l.Id" name="ToWorkshop" value="true" />
                                             <label class="form-check-label" for="in-shop-@l.Id">Send to workshop</label>
+                                            <input type="hidden" name="ToWorkshop" value="false" />
                                         </div>
                                     </div>
                                 }
@@ -263,7 +263,7 @@
                                     @Ui.State(ch.Status switch { ChargeStatus.Raised => "to invoice", ChargeStatus.Invoiced => "invoiced", _ => "waived" })
                                     @if (ch.Status == ChargeStatus.Raised && CurrentUser.IsManager)
                                     {
-                                        <form method="post" action="@Url.Action("WaiveCharge", new { id = c.Id, chargeId = ch.Id })" class="d-inline"><button class="btn btn-link btn-sm p-0 ms-2" type="submit" data-confirm="Waive this charge? It won't be invoiced.">Waive</button></form>
+                                        <form method="post" asp-action="WaiveCharge" asp-route-id="@c.Id" asp-route-chargeId="@ch.Id" class="d-inline"><button class="btn btn-link btn-sm p-0 ms-2" type="submit" data-confirm="Waive this charge? It won't be invoiced.">Waive</button></form>
                                     }
                                 </td>
                             </tr>

@@ -188,9 +188,18 @@ public sealed class ContractsController(ContractService contracts, QuoteService 
             return View(await FormPageAsync(form, ct));
         }
 
-        var contract = await contracts.CreateAsync(form, ct);
-        TempData.Success($"Contract {contract.Number} booked.");
-        return RedirectToAction(nameof(Details), new { id = contract.Id });
+        try
+        {
+            var contract = await contracts.CreateAsync(form, ct);
+            TempData.Success($"Contract {contract.Number} booked.");
+            return RedirectToAction(nameof(Details), new { id = contract.Id });
+        }
+        catch (HireRuleException ex)
+        {
+            // Back to the form with everything still filled in, so the counter can change the dates or the quantity.
+            ModelState.AddModelError("", ex.Message);
+            return View(await FormPageAsync(form, ct));
+        }
     }
 
     private async Task<ContractFormPage> FormPageAsync(NewContractForm form, CancellationToken ct)

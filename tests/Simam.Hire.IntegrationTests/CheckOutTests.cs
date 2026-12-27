@@ -35,6 +35,7 @@ public sealed class CheckOutTests(HireApp app)
         var movement = line.Movements.ShouldHaveSingleItem();
         movement.Type.ShouldBe(MovementType.CheckOut);
         movement.HoursMeter.ShouldBe(1200);
+        movement.FuelFull.ShouldBe(true);
         movement.RecordedBy.ShouldNotBeNullOrWhiteSpace();
     }
 
@@ -51,10 +52,14 @@ public sealed class CheckOutTests(HireApp app)
     [Fact]
     public async Task Nothing_goes_out_to_a_customer_on_stop()
     {
-        var hire = await Arrange.ReservedHireAsync(app, customerOnStop: true);
+        var hire = await Arrange.ReservedHireAsync(app);
         using var client = await app.SignedInAsAsync(Roles.Counter);
-        var page = await client.FollowAsync(await client.PostFormAsync($"/office/contracts/details/{hire.ContractId}", $"/office/contracts/{hire.ContractId}/check-out", Form(hire)));
+
+        // Accounts put the customer on stop while the counter has the contract open.
+        var page = await client.FollowAsync(await client.PostFormAsync($"/office/contracts/details/{hire.ContractId}", $"/office/contracts/{hire.ContractId}/check-out", Form(hire),
+            () => app.WithDbAsync(db => db.Customers.Where(c => c.Id == hire.CustomerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.OnStop, true)))));
         page.ShouldContain("is on stop");
+        page.ShouldNotContain($"action=\"/office/contracts/{hire.ContractId}/check-out\""); // and the form has gone
         (await app.WithDbAsync(db => db.Assets.Where(a => a.Id == hire.AssetId).Select(a => a.Status).SingleAsync())).ShouldBe(AssetStatus.Available);
     }
 
